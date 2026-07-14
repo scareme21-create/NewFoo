@@ -1,0 +1,136 @@
+"""Ghar RE API — recommend + explain + onboarding + feedback + modes.
+Loads + freezes engine catalogue/config at startup; serves in-memory; persists to Supabase."""
+import os, uuid, time
+from datetime import datetime, timezone
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Depends, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from ghar_re import load_config, load_catalogue, recommend
+from .settings import settings
+from .state import state
+from .auth import current_user
+from . import db
+from .models import (RecommendRequest, RecommendResponse, Plate, ThetaStamp,
+                     OnboardingRequest, OnboardingResponse, FeedbackRequest, FeedbackResponse)
+from ghar_re import profile as prof
+from .onboarding import normalize_onboarding
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    os.environ["GHAR_CONFIG_DIR"] = settings.GHAR_CONFIG_DIR
+    state.config = load_config(settings.GHAR_CONFIG_DIR)
+    dsn = {"dsn": settings.SUPABASE_DB_URL} if settings.SUPABASE_DB_URL else None
+    state.catalogue = load_catalogue(dsn) if dsn else load_catalogue()
+    v = dict(state.config["_stamp"])
+    cfgver = v.get("base_weights")
+    state.versions = {"spine": "v1.0", "kb": "v0.2", "config": str(cfgver)}
+    state.release_id = os.environ.get("RELEASE_ID", f"v1-{cfgver}")
+    state.config_stamp = f"Spine v1.0 · KB v0.2 · Config {v.get('base_weights')}/{v.get('pairing_rules')}"
+    if settings.SUPABASE_DB_URL:
+        db.init_pool(); db.load_reference(state.catalogue)
+        db.ensure_release(state.release_id, "v1.0", "v0.2", str(cfgver))
+    yield
+    state.catalogue = None; state.config = None
+
+app = FastAPI(title="Ghar RE API", version="0.2.0", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+def _theta_stamp(th):
+    return ThetaStamp(blend=th.blend, income_band=th.income_band, income_conf=th.income_conf,
+        time_route=th.time_route, effort_ceiling=th.effort_ceiling, adventurousness=th.adventurousness,
+        rho_disc=th.rho_disc, spice_ceiling=th.spice_ceiling, season=th.season,
+        is_migrant=bool(th.meta.get("is_migrant")))
+
+def _resolve_allergens(ans):
+    if ans.get("allergens"):
+        ans = {**ans, "allergens": db.resolve_allergen_ids(ans["allergens"])}
+    return ans
+
+@app.get("/health")
+async def health():
+    ok = state.catalogue is not None and state.config is not None
+    return {"ok": ok, "dishes": len(state.catalogue) if ok else 0, "config_stamp": state.config_stamp}
+
+@app.get("/v1/modes")
+async def modes():
+    return {"modes": [
+        {"key": "fasting", "label": "Fasting (vrat/farali)", "type": "filter"},
+        {"key": "veg_today", "label": "Vegetarian today", "type": "filter"},
+        {"key": "festival", "label": "Festival plate", "type": "boost"},
+        {"key": "weather", "label": "Weather-aware (auto from location)", "type": "boost"},
+    ]}
+
+@app.post("/v1/onboarding", response_model=OnboardingResponse)
+async def onboarding(req: OnboardingRequest, uid: str | None = Depends(current_user)):
+    app_user_id = uid or req.user_id or str(uuid.uuid4())
+    ans, extras = normalize_onboarding(dict(req.profile))  # RFC-ONBOARD-001: 5-screen -> engine shape
+    ans = _resolve_allergens(ans)
+    now = datetime.now(timezone.utc)
+    ctx = {"slot": "dinner", "month": now.month}          # neutral ctx; dynamic fields recomputed at recommend
+    th = prof.derive_theta(ans, ctx, state.config)
+    if settings.SUPABASE_DB_URL:
+        db.upsert_user_and_profile(app_user_id, ans, th, ans.get("allergens", []), extras)
+    return OnboardingResponse(app_user_id=app_user_id, theta=_theta_stamp(th), stored=bool(settings.SUPABASE_DB_URL))
+
+@app.post("/v1/recommend", response_model=RecommendResponse)
+async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(current_user)):
+    if state.catalogue is None:
+        raise HTTPException(503, "catalogue not loaded")
+    app_user_id = uid or req.user_id
+    if req.profile is not None:
+        ans, _ = normalize_onboarding(dict(req.profile))   # accept 5-screen shape here too; identity for old-shape
+        ans = _resolve_allergens(ans)
+    elif app_user_id and settings.SUPABASE_DB_URL:
+        ans = db.load_onboarding(app_user_id)
+        if ans is None:
+            raise HTTPException(404, "no stored profile for this user_id; run onboarding first")
+    else:
+        raise HTTPException(422, "provide profile (dev) or user_id with a stored profile")
+    ctx = req.context.model_dump()
+    t0 = time.perf_counter()
+    th, plates, stats = recommend(state.catalogue, ans, ctx, state.config, k=req.k)
+    gen_ms = int((time.perf_counter() - t0) * 1000)
+
+    warnings = list(stats.get("warnings", []))
+    pull_id = str(uuid.uuid4())
+    if app_user_id and settings.SUPABASE_DB_URL:
+        try:
+            pull_id = db.log_pull_and_plates(app_user_id, th, ctx, plates, gen_ms,
+                        stats.get("candidate_plates", 0), state.release_id, state.versions)
+        except Exception as e:
+            warnings.append(f"logging skipped: {e}")
+
+    out = [Plate(rank=p["rank"], plate_type=p["plate_type"], heroes=p["heroes"],
+                 support_carb=p["support_carb"], plate_score=p["plate_score"],
+                 why=p["why"], explain=_explain_of(p)) for p in plates]
+    return RecommendResponse(pull_id=pull_id, config_stamp=state.config_stamp,
+                             theta=_theta_stamp(th), plates=out, warnings=warnings)
+
+@app.post("/v1/feedback", response_model=FeedbackResponse)
+async def feedback(req: FeedbackRequest, uid: str | None = Depends(current_user)):
+    if not settings.SUPABASE_DB_URL:
+        raise HTTPException(503, "feedback requires a database connection")
+    app_user_id = uid or req.user_id
+    slot_id = db.REF["meal_slot"].get(req.slot) if req.slot else None
+    occurred = datetime.now(timezone.utc)
+    sig = db.log_signal(app_user_id, req.event_source, occurred, dish_id=req.dish_id,
+                        source_plate_id=req.source_plate_id, meal_slot_id=slot_id,
+                        plan_date=req.plan_date, strength=req.strength, payload=req.payload)
+    mpe_id = None
+    if req.select:
+        s = req.select
+        mpe_id = db.upsert_meal_plan_entry(app_user_id, req.plan_date, req.slot,
+                    s.get("plate_type"), s.get("hero_dish_id"), s.get("pair_dish_id"),
+                    s.get("support_carb_dish_id"), s.get("state", "selected"), req.source_plate_id)
+    return FeedbackResponse(signal_id=sig, meal_plan_entry_id=mpe_id)
+
+def _explain_of(p):
+    b = p.get("breakdown", {})
+    if p["plate_type"] == "pair":
+        dry = b.get("dry", {}); liq = b.get("liquid", {})
+        return {"compat": b.get("compat"),
+                "dry":    {"base": dry.get("base"), "gain": dry.get("gain"), "modules": dry.get("modules")},
+                "liquid": {"base": liq.get("base"), "gain": liq.get("gain"), "modules": liq.get("modules")}}
+    hero = b.get("hero", {})
+    return {"base": hero.get("base"), "gain": hero.get("gain"), "modules": hero.get("modules")}

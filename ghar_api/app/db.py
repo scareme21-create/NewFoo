@@ -1,0 +1,182 @@
+"""Database layer: connection pool + startup reference maps + all reads/writes.
+All SQL here is written against the frozen schema (migrations 001-031)."""
+import json, random, time
+import psycopg2
+from psycopg2.pool import SimpleConnectionPool
+from psycopg2.extras import execute_values, Json, register_uuid
+from contextlib import contextmanager
+from .settings import settings
+
+_pool = None
+REF = {"meal_slot": {}, "allergen": {}, "dish_name_to_id": {}, "carb_name_to_id": {}}
+
+def init_pool():
+    global _pool
+    if not settings.SUPABASE_DB_URL:
+        return None
+    register_uuid()   # parse uuid + uuid[] columns into UUID objects on read
+    _pool = SimpleConnectionPool(1, 8, dsn=settings.SUPABASE_DB_URL)
+    return _pool
+
+@contextmanager
+def conn():
+    c = _pool.getconn()
+    try:
+        yield c; c.commit()
+    except Exception:
+        c.rollback(); raise
+    finally:
+        _pool.putconn(c)
+
+def load_reference(catalogue):
+    """Cache slug->id maps + dish-name->id (names are unique, verified) once at startup."""
+    with conn() as c, c.cursor() as cur:
+        cur.execute("select slug,id from meal_slot"); REF["meal_slot"]={s:str(i) for s,i in cur.fetchall()}
+        cur.execute("select slug,id from allergen");  REF["allergen"]={s:str(i) for s,i in cur.fetchall()}
+    REF["dish_name_to_id"] = {d.name: str(d.id) for d in catalogue.values()}
+    # support carbs the engine emits by name -> dish id (best-effort; null if absent)
+    for nm in ("Steamed Rice", "Phulka", "Roti", "Paratha", "Poori", "Rice"):
+        if nm in REF["dish_name_to_id"]:
+            REF["carb_name_to_id"][nm] = REF["dish_name_to_id"][nm]
+
+def ensure_release(release_id, spine, kb, config):
+    with conn() as c, c.cursor() as cur:
+        cur.execute("""insert into release (release_id,spine_version,kb_version,config_version)
+                       values (%s,%s,%s,%s) on conflict (release_id) do nothing""",
+                    (release_id, spine, kb, config))
+
+def resolve_allergen_ids(slugs_or_ids):
+    """Map allergen slugs -> ids (idempotent: passes through anything already an id)."""
+    out=[]
+    for a in slugs_or_ids or []:
+        out.append(REF["allergen"].get(a, a))
+    return out
+
+# ---------- onboarding ----------
+def upsert_user_and_profile(app_user_id, ans, th, allergen_ids, extras=None):
+    theta_json = _theta_to_json(th)
+    extras = extras or {}
+    with conn() as c, c.cursor() as cur:
+        cur.execute("""insert into app_user (id) values (%s)
+                       on conflict (id) do nothing""", (app_user_id,))
+        cur.execute("""
+          insert into user_profile
+            (app_user_id, home_state, current_city, region, diet, meat_exclusions, is_jain,
+             veg_days, weaning_present, spice_ceiling, texture_floor, heaviness_ceiling, allergens_cache,
+             income_band, blend, adventurousness, time_route, effort_ceiling, variety_pressure, batch_posture,
+             theta, onboarding_raw, onboarding_version, logic_version,
+             is_vegan, jain_exclusions, age_band_eldest, age_band_youngest, diet_choice)
+          values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::uuid[],%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,
+                  %s,%s,%s,%s,%s)
+          on conflict (app_user_id) do update set
+             home_state=excluded.home_state, current_city=excluded.current_city, region=excluded.region,
+             diet=excluded.diet, meat_exclusions=excluded.meat_exclusions, is_jain=excluded.is_jain,
+             veg_days=excluded.veg_days, weaning_present=excluded.weaning_present,
+             spice_ceiling=excluded.spice_ceiling, texture_floor=excluded.texture_floor,
+             heaviness_ceiling=excluded.heaviness_ceiling, allergens_cache=excluded.allergens_cache,
+             income_band=excluded.income_band, blend=excluded.blend, adventurousness=excluded.adventurousness,
+             time_route=excluded.time_route, effort_ceiling=excluded.effort_ceiling,
+             variety_pressure=excluded.variety_pressure, batch_posture=excluded.batch_posture,
+             theta=excluded.theta, onboarding_raw=excluded.onboarding_raw,
+             onboarding_version=excluded.onboarding_version, logic_version=excluded.logic_version,
+             is_vegan=excluded.is_vegan, jain_exclusions=excluded.jain_exclusions,
+             age_band_eldest=excluded.age_band_eldest, age_band_youngest=excluded.age_band_youngest,
+             diet_choice=excluded.diet_choice
+        """, (app_user_id, th.home_state, ans.get("current_city"), th.region_zone, th.diet,
+              list(th.meat_exclusions), th.is_jain, ans.get("veg_days"), th.weaning_present,
+              th.spice_ceiling, th.texture_floor, th.heaviness_ceiling, allergen_ids,
+              th.income_band, th.blend, th.adventurousness, th.time_route, th.effort_ceiling,
+              th.variety_pressure, bool(th.batch_posture),
+              Json(theta_json), Json(ans), "Q15-v1", "D-layer v1.0",
+              th.is_vegan, extras.get("jain_exclusions"), extras.get("age_band_eldest"),
+              extras.get("age_band_youngest"), extras.get("diet_choice")))
+        # allergen truth rows (safety); cache set above from same ids
+        cur.execute("delete from user_allergen where app_user_id=%s", (app_user_id,))
+        if allergen_ids:
+            execute_values(cur, "insert into user_allergen (app_user_id, allergen_id) values %s",
+                           [(app_user_id, aid) for aid in allergen_ids])
+
+def load_onboarding(app_user_id):
+    with conn() as c, c.cursor() as cur:
+        cur.execute("select onboarding_raw, allergens_cache from user_profile where app_user_id=%s",
+                    (app_user_id,))
+        row=cur.fetchone()
+        if not row: return None
+        raw, cache = row
+        raw = raw if isinstance(raw, dict) else json.loads(raw)
+        raw["allergens"] = [str(x) for x in (cache or [])]   # authoritative allergen truth
+        return raw
+
+# ---------- recommend logging (batched, sampled) ----------
+def log_pull_and_plates(app_user_id, th, ctx, plates, gen_ms, candidate_count, release_id, versions):
+    slot_id = REF["meal_slot"].get(th.slot)
+    context = {"slot": th.slot, "season": th.season, "weather": th.weather,
+               "modes": list(th.active_modes), "objective": th.objective, "blend": th.blend}
+    sample = random.random() < settings.BREAKDOWN_SAMPLE_RATE
+    with conn() as c, c.cursor() as cur:
+        cur.execute("""
+          insert into recommendation_pull
+            (app_user_id, meal_slot_id, plan_date, release_id, spine_version, kb_version, config_version,
+             context, gen_ms, candidate_count)
+          values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) returning id
+        """, (app_user_id, slot_id, ctx.get("date"), release_id,
+              versions["spine"], versions["kb"], versions["config"],
+              Json(context), gen_ms, candidate_count))
+        pull_id = str(cur.fetchone()[0])
+        rows=[]
+        for p in plates:
+            ids=[REF["dish_name_to_id"].get(n) for n in p["heroes"]]
+            hero_id = ids[0]
+            pair_id = ids[1] if len(ids) > 1 else None
+            carb_id = REF["carb_name_to_id"].get(p.get("support_carb"))
+            breakdown = p.get("breakdown", {}) if sample else {"sampled": False}
+            rows.append((pull_id, app_user_id, p["rank"], p["plate_type"], hero_id, pair_id, carb_id,
+                         p["plate_score"], Json(breakdown), Json({"why": p["why"]})))
+        execute_values(cur, """
+          insert into recommendation_plate
+            (pull_id, app_user_id, rank, plate_type, hero_dish_id, pair_dish_id, support_carb_dish_id,
+             plate_score, score_breakdown, why_payload) values %s
+        """, rows)
+    return pull_id
+
+# ---------- feedback ----------
+def log_signal(app_user_id, event_source, occurred_at, dish_id=None, source_plate_id=None,
+               meal_slot_id=None, plan_date=None, strength=None, payload=None):
+    with conn() as c, c.cursor() as cur:
+        cur.execute("""
+          insert into signal_event
+            (app_user_id, event_source, occurred_at, dish_id, source_plate_id, meal_slot_id,
+             plan_date, strength, payload)
+          values (%s,%s,%s,%s,%s,%s,%s,%s,%s) returning id
+        """, (app_user_id, event_source, occurred_at, dish_id, source_plate_id,
+              meal_slot_id, plan_date, strength, Json(payload or {})))
+        return str(cur.fetchone()[0])
+
+def upsert_meal_plan_entry(app_user_id, plan_date, slot_slug, plate_type, hero_id, pair_id, carb_id,
+                           state, source_plate_id):
+    slot_id = REF["meal_slot"].get(slot_slug)
+    with conn() as c, c.cursor() as cur:
+        cur.execute("""
+          insert into meal_plan_entry
+            (app_user_id, plan_date, meal_slot_id, plate_type, hero_dish_id, pair_dish_id,
+             support_carb_dish_id, state, source_recommendation_id,
+             selected_at, cooked_at)
+          values (%s,%s,%s,%s,%s,%s,%s,%s,%s, case when %s='selected' then now() end,
+                  case when %s='cooked' then now() end)
+          on conflict (app_user_id, plan_date, meal_slot_id) do update set
+             plate_type=excluded.plate_type, hero_dish_id=excluded.hero_dish_id,
+             pair_dish_id=excluded.pair_dish_id, support_carb_dish_id=excluded.support_carb_dish_id,
+             state=excluded.state, source_recommendation_id=excluded.source_recommendation_id,
+             selected_at=coalesce(meal_plan_entry.selected_at, excluded.selected_at),
+             cooked_at=coalesce(excluded.cooked_at, meal_plan_entry.cooked_at)
+          returning id
+        """, (app_user_id, plan_date, slot_id, plate_type, hero_id, pair_id, carb_id, state,
+              source_plate_id, state, state))
+        return str(cur.fetchone()[0])
+
+def _theta_to_json(th):
+    d = dict(th.__dict__)
+    d["allergens"] = list(th.allergens)
+    d["active_modes"] = list(th.active_modes)
+    d["meat_exclusions"] = list(th.meat_exclusions)
+    return d

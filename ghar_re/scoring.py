@@ -1,0 +1,118 @@
+"""BASE score (sum of rule modules) x GAIN_Q15. Returns score + per-module breakdown (explainability)."""
+from . import reference as R
+
+# ---------- BASE modules: each (dish, theta) -> [0,1] (weather signed [-1,1]) ----------
+def m_palette(dish, th, rho_disc):
+    def cuis(state, group):
+        if dish.state_origin and dish.state_origin==state: return 1.0
+        if dish.parent_cuisine and group and dish.parent_cuisine==group: return 0.70
+        z_dish=R.zone_of_group(dish.cuisine_group)
+        z_state=R.zone_of_state(state)
+        if z_dish and z_state and z_dish==z_state: return 0.40
+        if z_dish and z_state and z_dish in R.ADJACENT.get(z_state,set()): return 0.15
+        return 0.0
+    home = cuis(th.home_state, None)
+    z_local=th.region_zone
+    # local palette contribution via zone match
+    z_dish=R.zone_of_group(dish.cuisine_group)
+    local = 1.0 if (dish.state_origin and R.zone_of_state(dish.state_origin)==z_local) else \
+            (0.4 if z_dish==z_local else (0.15 if z_dish in R.ADJACENT.get(z_local,set()) else 0.0))
+    val = th.blend*home + (1-th.blend)*local
+    if dish.scope_tier=="experimental": val *= rho_disc
+    return max(0.0,min(1.0,val))
+
+def m_slot(dish, th):
+    return 1.0 if th.slot in dish.meal_slots else 0.0
+
+def m_season(dish, th):
+    we=set(dish.weather_affinity)
+    if th.season=="summer":
+        if we & R.WE_COOL: return 1.0
+        if "cold" in we: return 0.0
+        return 0.5
+    if th.season=="winter":
+        if "cold_weather" in we: return 1.0
+        if we & R.WE_COOL: return 0.0
+        return 0.5
+    if th.season=="monsoon":
+        if "rainy" in we: return 1.0
+        return 0.5
+    return 0.5
+
+def m_age(dish, th, p_spice=0.3, p_tex=0.5):
+    pen=0.0
+    if (dish.spice or 0) > th.spice_ceiling: pen += p_spice*((dish.spice-th.spice_ceiling))
+    if th.texture_floor=="soft" and (dish.heaviness or 0) > th.heaviness_ceiling: pen += p_tex
+    return max(0.0,1.0-min(pen,1.0))
+
+def m_household(dish, th):
+    v=0.5
+    if th.batch_posture and dish.hero_role in ("liquid","single","standalone"): v=0.7
+    if th.variety_pressure>0.7 and dish.hero_role in ("dry","liquid"): v=max(v,0.6)
+    return v
+
+def m_weather(dish, th, magnitude):
+    """signed transient [-1,1]*magnitude applied. Resolves toward comfort tags."""
+    we=set(dish.weather_affinity); rich = set(dish.richness)
+    if th.weather=="rain":
+        if "rainy" in we or ("deep_fried" in dish.cooking_method or "fried" in dish.cooking_method): return +magnitude
+        if "raw" in dish.cooking_method: return -magnitude
+    if th.weather=="hot":
+        if we & R.WE_COOL: return +magnitude
+        if rich & {"buttery","creamy","ghee_rich","oily"} or (dish.spice or 0)>=4: return -magnitude
+    if th.weather=="cold":
+        if "cold_weather" in we or rich & {"ghee_rich","buttery"}: return +magnitude
+    return 0.0
+
+# ---------- BASE ----------
+def base_score(dish, th, cfg):
+    W=cfg["base_weights"]["base_weights"]
+    mag=cfg["weather_rules"]["magnitude"]
+    p2=cfg["derivation_params"]["D2_time_route"]
+    parts={}
+    parts["palette"]=W["W_PALETTE"]*m_palette(dish,th,th.rho_disc)
+    parts["slot"]   =W["W_SLOT"]*m_slot(dish,th)
+    parts["season"] =W["W_SEASON"]*m_season(dish,th)
+    parts["sig"]    =W["W_SIG"]*float(dish.sig or 0)
+    parts["age"]    =W["W_AGE"]*m_age(dish,th)
+    parts["house"]  =W["W_HOUSE"]*m_household(dish,th)
+    parts["weather"]=W["W_WEATHER"]*m_weather(dish,th,mag)
+    # D2 effort module
+    dish_effort=min((dish.total_mins or 0)/cfg["filters"]["T_CAP"],1.0)
+    if th.time_route=="OUTSOURCE" or dish_effort<=th.effort_ceiling: m_eff=1.0
+    else: m_eff=max(0.0,1.0-p2["p_over"]*(dish_effort-th.effort_ceiling))
+    parts["effort"]=W["W_EFFORT"]*m_eff
+    total=sum(parts.values())
+    return total, parts
+
+# ---------- GAIN_Q15 ----------
+def _mean(xs): xs=[x for x in xs if x is not None]; return sum(xs)/len(xs) if xs else 0.0
+def gs_indulgence(d):
+    rich=set(d.richness)
+    return _mean([1.0 if rich&{"buttery","creamy","ghee_rich","coconut_rich","oily"} else 0.0,
+                  1.0 if set(d.cooking_method)&{"deep_fried","shallow_fried","dum_cooked"} else 0.0,
+                  min(max(((d.heaviness or 1)-1)/2,0),1),
+                  min(max(((d.calories or 30)-30)/770,0),1)])
+def gs_light(d):
+    rich=set(d.richness)
+    return _mean([1.0 if rich&{"light","plain"} else 0.0,
+                  1.0 if set(d.cooking_method)&{"steamed","boiled","grilled","raw","tempered"} else 0.0,
+                  1-min(max(((d.calories or 30)-30)/770,0),1),
+                  1-min(max(((d.heaviness or 1)-1)/2,0),1)])
+def gs_protein(d):
+    return _mean([1.0 if d.diet in ("non_veg","egg") else 0.0,
+                  1.0 if d.dish_category in ("dal_lentil","kebab","egg_dish") else 0.0])
+
+def gain_q15(dish, th, cfg):
+    g=cfg["q15_weights"]; gamma=g["gamma"].get(th.objective, g["gamma"]["awesome_taste"])
+    kappa=g["kappa"]["v1_value"]
+    val=1.0 + kappa*(gamma["indulgence"]*gs_indulgence(dish)
+                     + gamma["light"]*gs_light(dish)
+                     + gamma["protein"]*gs_protein(dish))
+    lo,hi=g["gain_bounds"]
+    return max(lo,min(hi,val))
+
+def score_dish(dish, th, cfg):
+    base,parts=base_score(dish,th,cfg)
+    gain=gain_q15(dish,th,cfg)
+    return base*gain, {"base":round(base,4),"gain":round(gain,4),"modules":{k:round(v,4) for k,v in parts.items()}}

@@ -1,0 +1,66 @@
+"""Request/response contracts for /v1/recommend + /v1/explain."""
+from pydantic import BaseModel, Field
+from typing import Optional, List, Dict, Any
+
+class Context(BaseModel):
+    slot: str = Field(..., description="breakfast|lunch|dinner")
+    date: Optional[str] = None                 # ISO date; server derives season/weekday
+    month: Optional[int] = None                # fallback if date not given
+    weekend: Optional[bool] = None
+    weather: Optional[str] = "none"            # none|rain|hot|cold (from client weather API on Q4 loc)
+    modes: List[str] = []                      # e.g. ["fasting"], ["veg_today"]
+    calorie_target: Optional[float] = None
+
+class RecommendRequest(BaseModel):
+    # Until onboarding persistence lands, callers pass the profile inline.
+    # Once persisted, an authenticated user_id lets the server load stored theta instead.
+    profile: Optional[Dict[str, Any]] = None   # Q1..Q15 answers dict
+    user_id: Optional[str] = None
+    context: Context
+    k: int = 7
+
+class Plate(BaseModel):
+    rank: int
+    plate_type: str
+    heroes: List[str]
+    support_carb: Optional[str]
+    plate_score: float
+    why: str
+    explain: Dict[str, Any]
+
+class ThetaStamp(BaseModel):
+    blend: float; income_band: str; income_conf: float; time_route: str
+    effort_ceiling: float; adventurousness: float; rho_disc: float; spice_ceiling: int
+    season: str; is_migrant: bool
+
+class RecommendResponse(BaseModel):
+    pull_id: str
+    config_stamp: str
+    theta: ThetaStamp
+    plates: List[Plate]
+    warnings: List[str] = []
+
+class OnboardingRequest(BaseModel):
+    user_id: Optional[str] = None          # Supabase auth uid; if absent (dev) one is generated
+    profile: Dict[str, Any]                # Q1..Q15 answers (+ allergens as slugs)
+
+class OnboardingResponse(BaseModel):
+    app_user_id: str
+    theta: ThetaStamp
+    stored: bool = True
+
+class FeedbackRequest(BaseModel):
+    user_id: str
+    event_source: str                      # calibration | selection | adhoc_filter | cooked
+    dish_id: Optional[str] = None
+    source_plate_id: Optional[str] = None
+    slot: Optional[str] = None
+    plan_date: Optional[str] = None
+    strength: Optional[str] = None         # soft | hard | seed | contextual
+    payload: Optional[Dict[str, Any]] = None
+    # optional: promote a chosen plate into the meal plan
+    select: Optional[Dict[str, Any]] = None   # {plate_type, hero_dish_id, pair_dish_id, support_carb_dish_id, state}
+
+class FeedbackResponse(BaseModel):
+    signal_id: str
+    meal_plan_entry_id: Optional[str] = None
