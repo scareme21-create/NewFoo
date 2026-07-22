@@ -8,6 +8,7 @@
  * until that screen exists, so tapping does nothing for now by design.
  */
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme';
@@ -27,7 +28,7 @@ export default function SplashTwo() {
 
         <Animated.View entering={FadeInDown.delay(250).duration(600)} style={styles.actions}>
           <Pressable
-            onPress={() => { /* TODO(next step): open Sign in / Sign up once it exists */ }}
+            onPress={() => router.push('/sign-in?mode=signup')}
             style={({ pressed }) => [
               styles.button,
               { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 },
@@ -38,7 +39,7 @@ export default function SplashTwo() {
           </Pressable>
 
           <Pressable
-            onPress={() => { /* TODO(next step): open Sign in / Sign up once it exists */ }}
+            onPress={() => router.push('/sign-in?mode=signin')}
             style={styles.linkWrap}>
             <Text style={[styles.link, { color: t.colors.textSecondary, fontFamily: t.fonts.bodyMedium }]}>
               I already have an account

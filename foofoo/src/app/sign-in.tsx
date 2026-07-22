@@ -14,6 +14,7 @@ import {
   KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { useLocalSearchParams } from 'expo-router';
 
 import { useTheme } from '@/theme';
 
@@ -21,7 +22,8 @@ type Mode = 'signin' | 'signup';
 
 export default function SignIn() {
   const t = useTheme();
-  const [mode, setMode] = useState<Mode>('signin');
+  const params = useLocalSearchParams<{ mode?: string }>();
+  const [mode, setMode] = useState<Mode>(params.mode === 'signup' ? 'signup' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
