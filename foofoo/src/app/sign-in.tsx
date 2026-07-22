@@ -1,21 +1,24 @@
 /**
- * Sign in / Create account (email + password).
+ * Sign in / Create account (email + password) — live auth.
  *
- * UI only for now: the submit button is intentionally inert. The next step wires
- * Supabase auth + navigation — Sign In -> Plan (later), Sign Up -> Create ID ->
- * onboarding. Kept as one screen with a mode toggle since email+password sign-in
- * and sign-up share the same two fields.
+ * Sign Up  -> supabase.auth.signUp
+ * Sign In  -> supabase.auth.signInWithPassword
+ * Shows a loading state + real error messages; on success routes to the
+ * temporary /authed landing (replaced by Create ID / Plan later).
  *
- * Reached from Splash 2's "Get Started" / "I already have an account" (wired next
- * step), so it isn't visible on the phone yet by design.
+ * Email confirmation: if the Supabase project has "Confirm email" ON, sign-up
+ * returns no session (data.session null) and the user must confirm via email
+ * before signing in — handled below with a clear notice.
  */
 import { useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 
+import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
 
 type Mode = 'signin' | 'signup';
@@ -26,25 +29,52 @@ export default function SignIn() {
   const [mode, setMode] = useState<Mode>(params.mode === 'signup' ? 'signup' : 'signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  // Password min 6 is Supabase's default floor; keeps the button honest.
-  const canSubmit = email.trim().length > 0 && password.length >= 6;
+  const canSubmit = email.trim().length > 0 && password.length >= 6 && !loading;
   const title = mode === 'signin' ? 'Welcome back' : 'Create your account';
   const cta = mode === 'signin' ? 'Sign In' : 'Create Account';
+
+  function switchMode(m: Mode) {
+    setMode(m); setErrorMsg(null); setNotice(null);
+  }
+
+  async function handleSubmit() {
+    setLoading(true); setErrorMsg(null); setNotice(null);
+    try {
+      if (mode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({ email: email.trim(), password });
+        if (error) { setErrorMsg(error.message); return; }
+        if (!data.session) {
+          setNotice('Account created. Check your email to confirm, then sign in.');
+          setMode('signin');
+          return;
+        }
+        router.replace('/authed');
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) { setErrorMsg(error.message); return; }
+        router.replace('/authed');
+      }
+    } catch (e: any) {
+      setErrorMsg(e?.message ?? 'Something went wrong. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: t.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Animated.View entering={FadeIn.duration(500)} style={styles.content}>
-        {/* Mode toggle */}
         <View style={[styles.toggle, { backgroundColor: t.colors.surfaceMuted, borderColor: t.colors.border }]}>
           {(['signin', 'signup'] as Mode[]).map((m) => {
             const active = mode === m;
             return (
-              <Pressable
-                key={m}
-                onPress={() => setMode(m)}
+              <Pressable key={m} onPress={() => switchMode(m)}
                 style={[styles.toggleItem, active && { backgroundColor: t.colors.selected }]}>
                 <Text style={[styles.toggleLabel, {
                   fontFamily: t.fonts.bodySemiBold,
@@ -63,38 +93,35 @@ export default function SignIn() {
 
         <Text style={[styles.label, { color: t.colors.textSecondary, fontFamily: t.fonts.bodyMedium }]}>EMAIL</Text>
         <TextInput
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          placeholderTextColor={t.colors.textSecondary}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
+          value={email} onChangeText={setEmail}
+          placeholder="you@example.com" placeholderTextColor={t.colors.textSecondary}
+          keyboardType="email-address" autoCapitalize="none" autoCorrect={false} editable={!loading}
           style={[styles.input, { backgroundColor: t.colors.surface, borderColor: t.colors.border, color: t.colors.text, fontFamily: t.fonts.body }]}
         />
 
         <Text style={[styles.label, { color: t.colors.textSecondary, fontFamily: t.fonts.bodyMedium }]}>PASSWORD</Text>
         <TextInput
-          value={password}
-          onChangeText={setPassword}
-          placeholder="At least 6 characters"
-          placeholderTextColor={t.colors.textSecondary}
-          secureTextEntry
-          autoCapitalize="none"
+          value={password} onChangeText={setPassword}
+          placeholder="At least 6 characters" placeholderTextColor={t.colors.textSecondary}
+          secureTextEntry autoCapitalize="none" editable={!loading}
           style={[styles.input, { backgroundColor: t.colors.surface, borderColor: t.colors.border, color: t.colors.text, fontFamily: t.fonts.body }]}
         />
 
-        {/* Inert until the next step wires Supabase auth. */}
-        <Pressable
-          disabled={!canSubmit}
-          onPress={() => { /* TODO(next step): Supabase auth + navigation */ }}
+        {errorMsg ? <Text style={[styles.msg, { color: t.colors.primary, fontFamily: t.fonts.bodyMedium }]}>{errorMsg}</Text> : null}
+        {notice ? <Text style={[styles.msg, { color: t.colors.success, fontFamily: t.fonts.bodyMedium }]}>{notice}</Text> : null}
+
+        <Pressable disabled={!canSubmit} onPress={handleSubmit}
           style={[styles.button, { backgroundColor: canSubmit ? t.colors.selected : t.colors.disabled }]}>
-          <Text style={[styles.buttonLabel, {
-            fontFamily: t.fonts.bodySemiBold,
-            color: canSubmit ? t.colors.onSelected : t.colors.onDisabled,
-          }]}>
-            {cta}  →
-          </Text>
+          {loading ? (
+            <ActivityIndicator color={t.colors.onSelected} />
+          ) : (
+            <Text style={[styles.buttonLabel, {
+              fontFamily: t.fonts.bodySemiBold,
+              color: canSubmit ? t.colors.onSelected : t.colors.onDisabled,
+            }]}>
+              {cta}  →
+            </Text>
+          )}
         </Pressable>
       </Animated.View>
     </KeyboardAvoidingView>
@@ -110,6 +137,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 30, lineHeight: 36, marginBottom: 24 },
   label: { fontSize: 12, letterSpacing: 1, marginBottom: 8, marginTop: 8 },
   input: { height: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, fontSize: 16, marginBottom: 8 },
+  msg: { fontSize: 14, marginTop: 8, marginBottom: 4 },
   button: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', marginTop: 24 },
   buttonLabel: { fontSize: 16 },
 });
