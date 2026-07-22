@@ -11,6 +11,8 @@
  * auth -> onboarding -> ...)
  */
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme';
@@ -45,6 +47,14 @@ function FooFooMark({ size = 120 }: { size?: number }) {
 
 export default function SplashOne() {
   const t = useTheme();
+
+  // Auto-advance to Splash 2 after a short beat. replace() so the back
+  // button doesn't return into the splash. Timer cleared if we leave early.
+  useEffect(() => {
+    const timer = setTimeout(() => router.replace('/splash-2'), 2200);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <View style={[styles.container, { backgroundColor: t.colors.background }]}>
       <Animated.View entering={FadeIn.duration(700)} style={styles.center}>
