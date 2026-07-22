@@ -1,98 +1,70 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+/**
+ * Splash 1 — first screen in the flow.
+ *
+ * Brand moment: the Foo' Foo' mark + wordmark on the cream background, in the
+ * loaded Fraunces/Mukta fonts. The logo is drawn from plain views (a calendar
+ * tile with a steaming bowl) so it needs no image asset and no native rebuild;
+ * swap in a designed logo later without touching this screen's layout.
+ *
+ * Navigation is intentionally not wired yet — it holds here until Splash 2
+ * exists, then we add the auto-advance. (Build order: splash 1 -> splash 2 ->
+ * auth -> onboarding -> ...)
+ */
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { useTheme } from '@/theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+/** Placeholder brand mark: a calendar (planning) holding a steaming dish (food). */
+function FooFooMark({ size = 120 }: { size?: number }) {
+  const tile = '#C75B39';
+  const mark = '#FFFFFF';
+  const s = (n: number) => Math.round(size * n);
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
+    <View style={{ width: size, height: size }}>
+      {/* calendar binding rings poking above the top edge */}
+      <View style={{ position: 'absolute', top: 0, left: s(0.39), width: s(0.05), height: s(0.18), borderRadius: s(0.025), backgroundColor: tile }} />
+      <View style={{ position: 'absolute', top: 0, left: s(0.56), width: s(0.05), height: s(0.18), borderRadius: s(0.025), backgroundColor: tile }} />
+      {/* calendar tile body */}
+      <View style={{ position: 'absolute', top: s(0.07), left: 0, width: size, height: size - s(0.07), borderRadius: s(0.23), backgroundColor: tile }} />
+      {/* header rule */}
+      <View style={{ position: 'absolute', top: s(0.24), left: s(0.25), width: s(0.5), height: 2, borderRadius: 1, backgroundColor: 'rgba(255,255,255,0.4)' }} />
+      {/* steaming bowl */}
+      <View style={{ position: 'absolute', top: s(0.4), left: 0, width: size, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', marginBottom: s(0.03) }}>
+          <View style={{ width: s(0.035), height: s(0.12), marginHorizontal: s(0.02), borderRadius: s(0.02), backgroundColor: mark, transform: [{ rotate: '-8deg' }] }} />
+          <View style={{ width: s(0.035), height: s(0.12), marginHorizontal: s(0.02), borderRadius: s(0.02), backgroundColor: mark }} />
+          <View style={{ width: s(0.035), height: s(0.12), marginHorizontal: s(0.02), borderRadius: s(0.02), backgroundColor: mark, transform: [{ rotate: '8deg' }] }} />
+        </View>
+        <View style={{ width: s(0.52), height: s(0.033), borderRadius: s(0.02), backgroundColor: mark }} />
+        <View style={{ width: s(0.44), height: s(0.2), borderColor: mark, borderWidth: s(0.033), borderTopWidth: 0, borderBottomLeftRadius: s(0.22), borderBottomRightRadius: s(0.22), backgroundColor: 'transparent' }} />
+      </View>
+    </View>
   );
 }
 
-export default function HomeScreen() {
+export default function SplashOne() {
+  const t = useTheme();
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            FooFoo is alive - Amazing
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+    <View style={[styles.container, { backgroundColor: t.colors.background }]}>
+      <Animated.View entering={FadeIn.duration(700)} style={styles.center}>
+        <FooFooMark size={120} />
+        <Text style={[styles.wordmark, { color: t.colors.heading, fontFamily: t.fonts.headlineBold }]}>
+          Foo&apos; Foo&apos;
+        </Text>
+        <Animated.Text
+          entering={FadeInDown.delay(300).duration(700)}
+          style={[styles.tagline, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
+          Every meal, planned for you.
+        </Animated.Text>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  center: { alignItems: 'center' },
+  wordmark: { fontSize: 40, marginTop: 24, letterSpacing: 0.5 },
+  tagline: { fontSize: 15, marginTop: 8 },
 });
