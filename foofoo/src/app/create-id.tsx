@@ -1,25 +1,56 @@
 /**
  * Create ID — capture the user's display name (after sign-up, before onboarding).
  *
- * UI only for now: Continue is inert. Next step wires it — pre-fill from the
- * account's auth metadata when present (Google/Apple hand over a name;
- * email/password won't, so the field starts empty and the user types it), save
- * via supabase.auth.updateUser, then route into onboarding Screen 1.
+ * Pre-fills from the account's auth metadata when present (Google/Apple hand over
+ * a name; email/password won't, so the field starts empty and the user types it).
+ * Saves the name to the account via supabase.auth.updateUser, then continues.
  *
- * Not reachable yet (sign-up still lands on /authed); routing wired next step.
+ * Destination note: Continue currently routes to the temporary /authed landing.
+ * Repoint to onboarding Screen 1 once it exists.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { router } from 'expo-router';
 
+import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
 
 export default function CreateId() {
   const t = useTheme();
   const [name, setName] = useState('');
-  const canContinue = name.trim().length > 0;
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Pre-fill from the account: social logins put a name in user_metadata;
+  // email/password won't, so this leaves the field empty for the user to type.
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      const m = data.user?.user_metadata ?? {};
+      const guess = m.display_name || m.full_name || m.name;
+      if (guess) setName(String(guess));
+    });
+  }, []);
+
+  const canContinue = name.trim().length > 0 && !loading;
+
+  async function handleContinue() {
+    setLoading(true); setErrorMsg(null);
+    try {
+      const { error } = await supabase.auth.updateUser({
+        data: { display_name: name.trim() },
+      });
+      if (error) { setErrorMsg(error.message); return; }
+      router.replace('/authed'); // TODO: repoint to onboarding Screen 1 when built
+    } catch (e: any) {
+      setErrorMsg(e?.message ?? 'Could not save your name. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <KeyboardAvoidingView
@@ -42,20 +73,27 @@ export default function CreateId() {
           autoCapitalize="words"
           autoCorrect={false}
           returnKeyType="done"
+          editable={!loading}
           style={[styles.input, { backgroundColor: t.colors.surface, borderColor: t.colors.border, color: t.colors.text, fontFamily: t.fonts.body }]}
         />
+
+        {errorMsg ? <Text style={[styles.msg, { color: t.colors.primary, fontFamily: t.fonts.bodyMedium }]}>{errorMsg}</Text> : null}
 
         <Animated.View entering={FadeInDown.delay(200).duration(500)} style={styles.actions}>
           <Pressable
             disabled={!canContinue}
-            onPress={() => { /* TODO(next step): save name + go to onboarding */ }}
+            onPress={handleContinue}
             style={[styles.button, { backgroundColor: canContinue ? t.colors.selected : t.colors.disabled }]}>
-            <Text style={[styles.buttonLabel, {
-              fontFamily: t.fonts.bodySemiBold,
-              color: canContinue ? t.colors.onSelected : t.colors.onDisabled,
-            }]}>
-              Continue  →
-            </Text>
+            {loading ? (
+              <ActivityIndicator color={t.colors.onSelected} />
+            ) : (
+              <Text style={[styles.buttonLabel, {
+                fontFamily: t.fonts.bodySemiBold,
+                color: canContinue ? t.colors.onSelected : t.colors.onDisabled,
+              }]}>
+                Continue  →
+              </Text>
+            )}
           </Pressable>
         </Animated.View>
       </Animated.View>
@@ -70,6 +108,7 @@ const styles = StyleSheet.create({
   subtitle: { fontSize: 15, lineHeight: 22, marginTop: 12, marginBottom: 28 },
   label: { fontSize: 12, letterSpacing: 1, marginBottom: 8 },
   input: { height: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, fontSize: 16 },
+  msg: { fontSize: 14, marginTop: 12 },
   actions: { marginTop: 28 },
   button: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   buttonLabel: { fontSize: 16 },

@@ -52,7 +52,7 @@ export default function SignIn() {
           setMode('signin');
           return;
         }
-        router.replace('/authed');
+        router.replace('/create-id');
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) { setErrorMsg(error.message); return; }
