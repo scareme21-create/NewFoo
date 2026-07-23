@@ -14,8 +14,8 @@
  * Selected state = near-black card + terracotta check badge (HANDOVER §3), never a
  * coloured border. All colours/spacing/type come from useTheme() — nothing hardcoded.
  */
-import { useMemo } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useRef } from 'react';
+import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -70,9 +70,22 @@ export default function OnboardingStep1() {
   // Continue is valid once a household is chosen and (unless Single) an earner count.
   const canContinue = household !== null && (!askEarners || earners !== null);
 
+  // Auto-scroll: reveal the working-professionals question when it appears after a
+  // household is picked (skipped for Single, which has no earner question).
+  const scrollRef = useRef<ScrollView>(null);
+  const scrollPending = useRef(false);
+
   function selectHousehold(value: HouseholdType) {
     // Clear the earner count: its valid range depends on the new household.
     setAnswers({ householdType: value, workingProfessionals: null });
+    scrollPending.current = value !== 'single';
+  }
+
+  function onEarnerLayout(e: LayoutChangeEvent) {
+    if (!scrollPending.current) return;
+    scrollPending.current = false;
+    const y = Math.max(e.nativeEvent.layout.y - 12, 0);
+    scrollRef.current?.scrollTo({ y, animated: true });
   }
 
   function handleContinue() {
@@ -86,6 +99,7 @@ export default function OnboardingStep1() {
       <StepHeader current={1} total={5} showBack={false} />
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}>
@@ -144,6 +158,7 @@ export default function OnboardingStep1() {
             })}
           </View>
 
+          <View onLayout={onEarnerLayout}>
           {askEarners ? (
             <Animated.View entering={FadeIn.duration(300)}>
               <Text style={[styles.sectionLabel, { color: t.colors.textSecondary, fontFamily: t.fonts.bodySemiBold }]}>
@@ -188,6 +203,7 @@ export default function OnboardingStep1() {
               </Text>
             </Animated.View>
           ) : null}
+          </View>
         </Animated.View>
       </ScrollView>
 
