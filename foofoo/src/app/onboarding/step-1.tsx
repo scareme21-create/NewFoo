@@ -18,9 +18,11 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 
 import { useTheme } from '@/theme';
 import { useOnboarding, type HouseholdType } from '@/onboarding/OnboardingContext';
+import { StepHeader } from '@/onboarding/OnboardingHeader';
 
 // The six household cards, in the mockup's 2-column reading order. Labels and the
 // enum they map to are locked (HANDOVER §5 / §2B — note the "Multi-Gen" rename to
@@ -75,15 +77,13 @@ export default function OnboardingStep1() {
 
   function handleContinue() {
     if (!canContinue) return;
-    // Screen 2 isn't built yet, so Continue is intentionally inert for now — same
-    // pattern as splash-2 (forward-references stay inert until the target exists).
-    // Repoint to '/onboarding/step-2' when that screen lands.
+    router.push('/onboarding/step-2');
   }
 
   return (
     <View style={[styles.root, { backgroundColor: t.colors.background, paddingTop: insets.top + t.spacing.md }]}>
       {/* Progress — Screen 1 of 5. No Back control (first step). */}
-      <StepProgress current={1} total={5} />
+      <StepHeader current={1} total={5} showBack={false} />
 
       <ScrollView
         style={styles.scroll}
@@ -216,35 +216,6 @@ export default function OnboardingStep1() {
   );
 }
 
-/** Segmented "N of 5" progress. Completed/current segments filled near-black;
- *  the current one is wider, matching the mockup's emphasis. */
-function StepProgress({ current, total }: { current: number; total: number }) {
-  const t = useTheme();
-  return (
-    <View style={styles.progressRow}>
-      {Array.from({ length: total }).map((_, i) => {
-        const done = i < current;
-        const isCurrent = i === current - 1;
-        return (
-          <View
-            key={i}
-            style={[
-              styles.progressSeg,
-              {
-                width: isCurrent ? 24 : 14,
-                backgroundColor: done ? t.colors.selected : t.colors.border,
-              },
-            ]}
-          />
-        );
-      })}
-      <Text style={[styles.progressText, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
-        {current} of {total}
-      </Text>
-    </View>
-  );
-}
-
 /** The little "person-dot" household glyph. The first (hero) dot uses the accent
  *  colour; the rest are muted. Kids/elders render smaller so households read at a
  *  glance. Colours flip for legibility on a selected (near-black) card. */
@@ -279,10 +250,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24 },
   scroll: { flex: 1 },
   scrollContent: { paddingBottom: 16 },
-
-  progressRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },
-  progressSeg: { height: 4, borderRadius: 2, marginRight: 6 },
-  progressText: { fontSize: 13, marginLeft: 4 },
 
   eyebrow: { fontSize: 12, letterSpacing: 1.2, marginBottom: 10 },
   title: { fontSize: 32, lineHeight: 38 },
