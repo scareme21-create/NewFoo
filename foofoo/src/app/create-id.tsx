@@ -3,10 +3,9 @@
  *
  * Pre-fills from the account's auth metadata when present (Google/Apple hand over
  * a name; email/password won't, so the field starts empty and the user types it).
- * Saves the name to the account via supabase.auth.updateUser, then continues.
- *
- * Destination note: Continue currently routes to the temporary /authed landing.
- * Repoint to onboarding Screen 1 once it exists.
+ * Saves the name to the account via supabase.auth.updateUser, then continues
+ * into the onboarding flow (Screen 1). Display name lives on the account, not the
+ * onboarding profile (HANDOVER §6), so nothing here feeds the /v1/onboarding payload.
  */
 import { useEffect, useState } from 'react';
 import {
@@ -44,7 +43,7 @@ export default function CreateId() {
         data: { display_name: name.trim() },
       });
       if (error) { setErrorMsg(error.message); return; }
-      router.replace('/authed'); // TODO: repoint to onboarding Screen 1 when built
+      router.replace('/onboarding/step-1'); // into the onboarding flow
     } catch (e: any) {
       setErrorMsg(e?.message ?? 'Could not save your name. Please try again.');
     } finally {
