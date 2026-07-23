@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 
 import { useTheme } from '@/theme';
 import { useOnboarding } from '@/onboarding/OnboardingContext';
@@ -50,8 +51,7 @@ export default function OnboardingStep2() {
 
   function handleContinue() {
     if (!canContinue) return;
-    // Screen 3 isn't built yet — Continue stays inert until it exists (same
-    // forward-reference pattern as Screen 1). Repoint to '/onboarding/step-3' then.
+    router.push('/onboarding/step-3');
   }
 
   return (
