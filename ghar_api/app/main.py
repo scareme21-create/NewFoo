@@ -18,7 +18,8 @@ from .models import (RecommendRequest, RecommendResponse, Plate, ThetaStamp,
 from ghar_re import profile as prof
 from .onboarding import normalize_onboarding
 
-log = get_logger(__name__)  # -> ghar.api
+log = get_logger(__name__)               # -> ghar.api
+rec_log = get_logger("ghar.recommendation")  # §10 RECOMMENDATION events, logged at the boundary
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -98,9 +99,17 @@ async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(cu
     else:
         raise HTTPException(422, "provide profile (dev) or user_id with a stored profile")
     ctx = req.context.model_dump()
+    rec_log.info(f"start | user={app_user_id or '-'} household={ans.get('household_type', '-')} "
+                 f"slot={ctx.get('slot')} modes={ctx.get('modes', [])}", extra={"category": "RECOMMENDATION"})
     t0 = time.perf_counter()
     th, plates, stats = recommend(state.catalogue, ans, ctx, state.config, k=req.k)
     gen_ms = int((time.perf_counter() - t0) * 1000)
+    # NOTE: stats.filtered_out is a TOTAL; per-filter (diet/allergen/jain) counts would
+    # need an additive change inside frozen ghar_re/engine.py -> deferred to an RFC.
+    top_score = plates[0]["plate_score"] if plates else None
+    rec_log.info(f"complete | eligible={stats.get('eligible')} filtered_out={stats.get('filtered_out')} "
+                 f"candidates={stats.get('candidate_plates')} plates={len(plates)} top_score={top_score} "
+                 f"| {state.config_stamp}", extra={"category": "RECOMMENDATION", "duration_ms": gen_ms})
 
     warnings = list(stats.get("warnings", []))
     pull_id = str(uuid.uuid4())

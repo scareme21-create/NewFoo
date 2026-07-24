@@ -6,7 +6,9 @@ from psycopg2.pool import SimpleConnectionPool
 from psycopg2.extras import execute_values, Json, register_uuid
 from contextlib import contextmanager
 from .settings import settings
+from ghar_logging import get_logger
 
+log = get_logger(__name__)  # -> ghar.database
 _pool = None
 REF = {"meal_slot": {}, "allergen": {}, "dish_name_to_id": {}, "carb_name_to_id": {}}
 
@@ -15,7 +17,14 @@ def init_pool():
     if not settings.SUPABASE_DB_URL:
         return None
     register_uuid()   # parse uuid + uuid[] columns into UUID objects on read
-    _pool = SimpleConnectionPool(1, 8, dsn=settings.SUPABASE_DB_URL)
+    try:
+        _pool = SimpleConnectionPool(1, 8, dsn=settings.SUPABASE_DB_URL)
+    except Exception:
+        # Never log the DSN (it carries the password) — host only isn't available
+        # here without parsing, so keep it generic. (spec §2, §13)
+        log.exception("Connection pool init failed", extra={"category": "DATABASE"})
+        raise
+    log.info("Connection pool established (min=1, max=8)", extra={"category": "DATABASE"})
     return _pool
 
 @contextmanager
