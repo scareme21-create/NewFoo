@@ -1,0 +1,80 @@
+# 06 — Implementation Decisions
+
+Concise records of significant implementation decisions and their reasoning.
+Not a spec; link to `Code/RFCs/` for spec-level changes. See `00_PKB_GUIDE.md`.
+
+---
+
+## D-001 — Allergen option tokens must match the *live* `allergen` table slugs (not the 031 migration)
+
+**Date:** 2026-07-24 · **Area:** onboarding Screen 4 (allergies), engine A3 filter · **Status:** resolved
+
+**Problem.** The onboarding allergy chips must send tokens that resolve to allergen
+ids (`db.resolve_allergen_ids` → `select slug,id from allergen`). Two sources in
+the repo disagreed on the peanut slug:
+- `05-1 Production Migration/ghar_migrations/031_seed_reference.sql` inserts
+  **`peanut`** (singular).
+- The catalogue/ingredient data and the engine's own tests use **`peanuts`**
+  (plural): `ingredients_v5.csv` `allergen_type` values, and `ghar_re/validate.py`
+  (`AL["peanuts"]`) + `run_archetypes.py`, which pass validation green.
+
+**Why the mismatch is dangerous.** Allergens are a fail-closed safety filter. If the
+UI sends a slug the live table doesn't have, `resolve_allergen_ids` yields no id,
+the allergen silently isn't excluded, and an unsafe dish can reach the user.
+
+**Decision.** The **live `allergen` table is authoritative**, and it is seeded by
+`05-2 Seeding Data/seed_ghar.py` **from the ingredient `allergen_type` vocabulary**
+in `ingredients_v5.csv` — NOT from the 031 migration. That vocabulary's distinct
+tokens are:
+
+```
+dairy, egg_allergen, fish, gluten, mustard, peanuts, sesame, shellfish, soy, tree_nuts
+```
+
+So the canonical slug is **`peanuts`** (plural). The 031 `peanut` row is an orphan
+the catalogue never references. Migrations are immutable, so 031 is left as-is.
+Screen 4 stores `peanuts` (and dairy/gluten/soy/sesame/shellfish, all of which match).
+
+**Watch out for (the general rule).** Whenever a UI adds or renames an option that
+becomes an engine token (allergens, diet, meat, state→zone, cuisine), the token
+must match the **seed source of the live table**, verified against
+`ingredients_v5.csv` / `tags_v4.csv` / `reference.py` — a hardcoded migration seed
+can be stale. For allergens specifically, confirm against the live `allergen`
+table before shipping.
+
+**Related open item.** Free-text allergies entered via the Screen 4 "Others" box are
+COLLECT-ONLY: the engine filters only the tokens above, so typed allergies are NOT
+enforced in v1. Pre-launch: map common free-text to tokens, or warn the user.
+Files: `foofoo/src/app/onboarding/step-4.tsx`, `ghar_api/app/db.py`,
+`ghar_re/filters.py`.
+
+---
+
+## D-002 — Async-safe logging via QueueHandler → QueueListener
+
+**Date:** 2026-07-24 · **Area:** `ghar_logging` · **Status:** implemented
+
+Blocking file I/O on FastAPI's async request path would stall the event loop. So
+records pass through a `QueueHandler` on the **emitting** side (which also captures
+the request-id contextvar in the request's own context — a listener thread would
+lose it), and a background `QueueListener` owns the file + console handlers.
+Simpler than the naïve "attach a file handler directly." (Logging spec §9.)
+
+## D-003 — Package named `ghar_logging`, not `logging`
+
+**Date:** 2026-07-24 · **Area:** package layout · **Status:** implemented
+
+A top-level `logging/` package shadows Python's standard-library `logging` module
+and causes confusing import failures. Named `ghar_logging/` to match the existing
+`ghar_api/` / `ghar_re/` convention. (Logging spec §8.)
+
+## D-004 — Recommendation logged at the API boundary, not inside the engine
+
+**Date:** 2026-07-24 · **Area:** logging × frozen engine · **Status:** implemented
+
+The v1 engine is frozen and deterministic; logging must be a pure side effect
+(spec §0). So the §10 RECOMMENDATION events are emitted from the recommend
+*endpoint* using the engine's return values, leaving `ghar_re` untouched
+(`validate.py` stays 16/16). Consequence: the per-hard-filter removal breakdown the
+spec lists isn't available (the engine returns only a total `filtered_out`) —
+adding it needs an additive, RFC-tracked change inside `ghar_re/engine.py`.
