@@ -6,6 +6,7 @@ pattern as ghar_logging). Import the exception classes + the code register here:
     from ghar_errors import GharValidationError, SafetyUnavailableError, ERROR_CODES
 """
 from .codes import ERROR_CODES, is_registered, meaning
+from .retry import retry_transient
 from .exceptions import (
     GharError,
     GharValidationError,
@@ -23,7 +24,7 @@ from .exceptions import (
 )
 
 __all__ = [
-    "ERROR_CODES", "is_registered", "meaning",
+    "ERROR_CODES", "is_registered", "meaning", "retry_transient",
     "GharError", "GharValidationError", "GharNotFoundError", "GharConfigError",
     "GharDataError", "SafetyError", "SafetyFilterError", "SafetyUnavailableError",
     "EmptyCandidatePoolError", "InfrastructureError", "ExternalServiceError",

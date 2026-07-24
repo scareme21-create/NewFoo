@@ -7,9 +7,16 @@ from psycopg2.extras import execute_values, Json, register_uuid
 from contextlib import contextmanager
 from .settings import settings
 from ghar_logging import get_logger
+from ghar_errors import retry_transient, InfrastructureError, GharDataError
 
 log = get_logger(__name__)  # -> ghar.database
 _pool = None
+
+
+def _is_transient_db(e: BaseException) -> bool:
+    # Connection-level failures (pool hiccup, reset, connect timeout) are transient;
+    # constraint violations / bad SQL are not (psycopg2.IntegrityError etc.). §6/§14.
+    return isinstance(e, psycopg2.OperationalError)
 REF = {"meal_slot": {}, "allergen": {}, "dish_name_to_id": {}, "carb_name_to_id": {}}
 
 def init_pool():
@@ -18,7 +25,9 @@ def init_pool():
         return None
     register_uuid()   # parse uuid + uuid[] columns into UUID objects on read
     try:
-        _pool = SimpleConnectionPool(1, 8, dsn=settings.SUPABASE_DB_URL)
+        # statement_timeout so one hung query can't hang a request (§14). 8s ceiling.
+        _pool = SimpleConnectionPool(1, 8, dsn=settings.SUPABASE_DB_URL,
+                                     options="-c statement_timeout=8000")
     except Exception:
         # Never log the DSN (it carries the password) — host only isn't available
         # here without parsing, so keep it generic. (spec §2, §13)
@@ -29,11 +38,19 @@ def init_pool():
 
 @contextmanager
 def conn():
-    c = _pool.getconn()
+    # Acquire with bounded retry on transient failures; map DB errors to the taxonomy.
     try:
-        yield c; c.commit()
+        c = retry_transient(lambda: _pool.getconn(), is_transient=_is_transient_db, label="db.getconn")
+    except psycopg2.OperationalError as e:
+        raise InfrastructureError("database unavailable", code="DB001", detail=str(e))
+    try:
+        yield c; c.commit()                                  # commit or roll back — no half state (§12)
+    except psycopg2.IntegrityError as e:
+        c.rollback(); raise GharDataError("database constraint violation", code="DB021", detail=str(e))
+    except psycopg2.OperationalError as e:
+        c.rollback(); raise InfrastructureError("database error", code="DB004", detail=str(e))
     except Exception:
-        c.rollback(); raise
+        c.rollback(); raise                                   # GharError / other — roll back, bubble
     finally:
         _pool.putconn(c)
 
