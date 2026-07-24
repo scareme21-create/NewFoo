@@ -104,9 +104,15 @@ def init_logging() -> None:
 
 
 def shutdown_logging() -> None:
-    """Flush and stop the background listener (FastAPI lifespan shutdown)."""
+    """Flush and stop the background listener, closing its handlers (lifespan shutdown)."""
     global _listener, _configured
     if _listener is not None:
         _listener.stop()
+        for handler in _listener.handlers:
+            try:
+                handler.close()
+            except Exception:
+                pass
         _listener = None
+    logging.getLogger("ghar").handlers.clear()
     _configured = False
