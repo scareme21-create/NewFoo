@@ -37,7 +37,9 @@ export function ChipGroup({
                 opacity: pressed ? 0.9 : 1,
               },
             ]}>
-            <Text style={[styles.chipLabel, { color: on ? t.colors.onSelected : t.colors.text, fontFamily: on ? t.fonts.bodySemiBold : t.fonts.body }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.chipLabel, { color: on ? t.colors.onSelected : t.colors.text, fontFamily: on ? t.fonts.bodySemiBold : t.fonts.body }]}>
               {opt.label}
             </Text>
           </Pressable>
