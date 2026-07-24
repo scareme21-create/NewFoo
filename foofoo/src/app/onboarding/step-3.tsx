@@ -28,12 +28,14 @@ import {
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 
 import { useTheme } from '@/theme';
 import { useOnboarding, type DietChoice } from '@/onboarding/OnboardingContext';
 import { StepHeader } from '@/onboarding/OnboardingHeader';
+import { ChipGroup, type ChipOption } from '@/onboarding/OnboardingChips';
 
-type Option = { value: string; label: string };
+type Option = ChipOption;
 
 // Diet cards. `tone` is the small indicator dot, mapped to existing palette
 // tokens (plant diets → green, eggetarian → gold, non-veg → terracotta) so we add
@@ -126,8 +128,7 @@ export default function OnboardingStep3() {
 
   function handleContinue() {
     if (!canContinue) return;
-    // Screen 4 isn't built yet — Continue stays inert until it exists (same
-    // forward-reference pattern as earlier screens). Repoint to step-4 then.
+    router.push('/onboarding/step-4');
   }
 
   return (
@@ -253,35 +254,6 @@ function FollowUp({ label, hint, children }: { label: string; hint?: string; chi
   );
 }
 
-/** Wrapping multi-select pills. Selected = near-black fill. */
-function ChipGroup({ options, selected, onToggle }: { options: Option[]; selected: string[]; onToggle: (v: string) => void }) {
-  const t = useTheme();
-  return (
-    <View style={styles.chips}>
-      {options.map((opt) => {
-        const on = selected.includes(opt.value);
-        return (
-          <Pressable
-            key={opt.value}
-            onPress={() => onToggle(opt.value)}
-            style={({ pressed }) => [
-              styles.chip,
-              {
-                backgroundColor: on ? t.colors.selected : t.colors.surface,
-                borderColor: on ? t.colors.selected : t.colors.border,
-                opacity: pressed ? 0.9 : 1,
-              },
-            ]}>
-            <Text style={[styles.chipLabel, { color: on ? t.colors.onSelected : t.colors.text, fontFamily: on ? t.fonts.bodySemiBold : t.fonts.body }]}>
-              {opt.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, paddingHorizontal: 24 },
   scroll: { flex: 1 },
@@ -303,10 +275,6 @@ const styles = StyleSheet.create({
   dietSub: { fontSize: 12, lineHeight: 16, marginTop: 3 },
   check: { position: 'absolute', top: 10, right: 10, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   checkMark: { fontSize: 12, lineHeight: 14 },
-
-  chips: { flexDirection: 'row', flexWrap: 'wrap' },
-  chip: { borderRadius: 22, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 16, marginRight: 10, marginBottom: 10 },
-  chipLabel: { fontSize: 14, lineHeight: 18 },
 
   footer: { paddingTop: 8 },
   button: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },

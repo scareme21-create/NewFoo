@@ -54,8 +54,14 @@ export type OnboardingAnswers = {
   vegDays: string[]; // ONE field, shared by non-veg + eggetarian (HANDOVER §5A)
 
   // Screen 4 — "Any health-related things I should know?"
-  allergens: string[]; // slugs; SAFETY-CRITICAL token mapping verified at S4 build
-  medicalConditions: string[]; // COLLECT-ONLY in v1 (no engine logic)
+  // allergens holds catalogue slugs (peanuts/dairy/gluten/soy/sesame/shellfish) plus
+  // the UI-only token 'others'. Free-text under 'others' is COLLECT-ONLY: the engine
+  // filters only known catalogue allergen tokens, so typed allergies are NOT enforced
+  // in v1 (see PKB 06_DECISIONS). allergensOther carries that free text.
+  allergens: string[];
+  allergensOther: string;
+  medicalConditions: string[]; // COLLECT-ONLY in v1 (no engine logic); may include 'others'
+  medicalConditionsOther: string;
 
   // Screen 5 — "Last details about your home" (SKIPPABLE by design)
   // Single age range for single/couple/flatmates; eldest+youngest otherwise.
@@ -77,7 +83,9 @@ const INITIAL_ANSWERS: OnboardingAnswers = {
   meatPreferences: [],
   vegDays: [],
   allergens: [],
+  allergensOther: '',
   medicalConditions: [],
+  medicalConditionsOther: '',
   ageSingle: null,
   ageEldest: null,
   ageYoungest: null,
