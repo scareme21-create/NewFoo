@@ -88,7 +88,7 @@ export default function OnboardingStep4() {
   }
 
   function handleContinue() {
-    // Screen 5 isn't built yet — Continue stays inert until it exists. Repoint then.
+    router.push('/onboarding/step-5');
   }
 
   return (
