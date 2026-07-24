@@ -37,6 +37,19 @@ def conn():
     finally:
         _pool.putconn(c)
 
+def health_counts():
+    """(reachable, {dish, ingredient}) for /health. Never raises — fail-closed (§12)."""
+    if not settings.SUPABASE_DB_URL or _pool is None:
+        return False, {}
+    try:
+        with conn() as c, c.cursor() as cur:
+            cur.execute("select count(*) from dish");       dish = cur.fetchone()[0]
+            cur.execute("select count(*) from ingredient"); ingredient = cur.fetchone()[0]
+        return True, {"dish": dish, "ingredient": ingredient}
+    except Exception:
+        log.exception("health DB probe failed", extra={"category": "HEALTH"})
+        return False, {}
+
 def load_reference(catalogue):
     """Cache slug->id maps + dish-name->id (names are unique, verified) once at startup."""
     with conn() as c, c.cursor() as cur:

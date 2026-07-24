@@ -2,9 +2,13 @@
 Loads + freezes engine catalogue/config at startup; serves in-memory; persists to Supabase."""
 import os, uuid, time
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+_IST = ZoneInfo("Asia/Kolkata")
 
 from ghar_re import load_config, load_catalogue, recommend
 from ghar_logging import get_logger, init_logging, shutdown_logging
@@ -20,6 +24,7 @@ from .onboarding import normalize_onboarding
 
 log = get_logger(__name__)               # -> ghar.api
 rec_log = get_logger("ghar.recommendation")  # §10 RECOMMENDATION events, logged at the boundary
+health_log = get_logger("ghar.health")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -60,8 +65,32 @@ def _resolve_allergens(ans):
 
 @app.get("/health")
 async def health():
-    ok = state.catalogue is not None and state.config is not None
-    return {"ok": ok, "dishes": len(state.catalogue) if ok else 0, "config_stamp": state.config_stamp}
+    """§12 health: fail-closed. DB configured but unreachable (or engine not
+    loaded) -> 'down' + HTTP 503. No DB configured (dev, inline-profile mode)
+    -> 'degraded' + 200."""
+    reachable, counts = db.health_counts()
+    loaded = state.catalogue is not None and state.config is not None
+    versions = getattr(state, "versions", {}) or {}
+    if not loaded or (settings.SUPABASE_DB_URL and not reachable):
+        status = "down"
+    elif not settings.SUPABASE_DB_URL:
+        status = "degraded"
+    else:
+        status = "ok"
+    payload = {
+        "status": status,
+        "timestamp": datetime.now(_IST).strftime("%Y-%m-%d %H:%M:%S IST"),
+        "database": {"reachable": reachable, **counts},
+        "config_version": versions.get("config"),
+        "kb_version": versions.get("kb"),
+        "catalogue_version": "v1_LOCKED",
+        "release_id": getattr(state, "release_id", None),
+    }
+    if status == "ok":
+        health_log.debug("health ok", extra={"category": "HEALTH"})
+    else:
+        health_log.warning(f"health {status} (db_reachable={reachable}, loaded={loaded})", extra={"category": "HEALTH"})
+    return JSONResponse(payload, status_code=503 if status == "down" else 200)
 
 @app.get("/v1/modes")
 async def modes():
