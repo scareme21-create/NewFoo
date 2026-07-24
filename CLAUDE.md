@@ -24,7 +24,7 @@ cleverness. Another engineer, or another LLM, should understand the code fast.
   (e.g. `ghar_settings.txt`, not `.env`). Never ask the founder to hand-edit
   files inside hidden folders — you edit them.
 - Runtime settings come from environment variables, never hidden dotfiles:
-  `GHAR_DB_URL`, `GHAR_ENV` (local|prod), `GHAR_LOG_LEVEL`, `GHAR_LOG_DIR`,
+  `SUPABASE_DB_URL`, `GHAR_ENV` (local|prod), `GHAR_LOG_LEVEL`, `GHAR_LOG_DIR`,
   `GHAR_LOG_RETENTION_DAYS`, `GHAR_LOG_CONSOLE`. Sensible defaults so the app runs
   with none set. `GHAR_ENV` is the single dev-vs-prod switch (verbose error detail
   locally; safe generic messages in prod).
@@ -133,7 +133,7 @@ Per the Logging & Observability Spec; never restate it in code.
 - `logger.exception(...)` inside `except`, never `logger.error("failed")`.
 - Log successes and failures (START → SUCCESS/ERROR); aggregate batch work into one
   summary line, never one line per row.
-- Never log secrets or PII — no `GHAR_DB_URL`, passwords, tokens, names, emails.
+- Never log secrets or PII — no `SUPABASE_DB_URL`, passwords, tokens, names, emails.
   IDs and host names only.
 - Timestamps are IST; format, levels, categories, request-id, and retention are fixed
   by the spec. Logs are ephemeral diagnostics — explainability and behavioural data
