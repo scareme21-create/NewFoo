@@ -78,3 +78,23 @@ The v1 engine is frozen and deterministic; logging must be a pure side effect
 (`validate.py` stays 16/16). Consequence: the per-hard-filter removal breakdown the
 spec lists isn't available (the engine returns only a total `filtered_out`) —
 adding it needs an additive, RFC-tracked change inside `ghar_re/engine.py`.
+
+## D-005 — Correctness over completeness is a first-class principle
+
+**Date:** 2026-07-24 · **Area:** resilience · **Status:** implemented
+
+The engine returns fewer than 7 (or 0) plates rather than relax a safety filter or
+fabricate a default; an empty/thin pool is a handled 200 under-fill (REC001), not an
+error. Safety fails CLOSED (a per-dish eval error excludes the dish; a safety-subsystem
+failure refuses the request, 503); soft signals fail OPEN (degrade, still return). This
+governs the whole error framework (Resilience spec §1/§2) — encoded in the exception
+hierarchy (EmptyCandidatePoolError=200, SafetyUnavailableError=503) and the handlers.
+
+## D-006 — Circuit breakers deferred; the degrade path is the seam
+
+**Date:** 2026-07-24 · **Area:** resilience · **Status:** deferred (ERR-F1)
+
+For a solo v1 at low traffic, per-external-call timeout + degrade is sufficient; a
+circuit-breaker state machine is not built now. External-call handling stays in one
+place per service so a breaker can wrap it later without touching call sites. Retry is a
+hand-rolled stdlib util (no `tenacity`) — revisit if it proves insufficient (ERR-F4).

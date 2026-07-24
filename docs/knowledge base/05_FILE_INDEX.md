@@ -53,3 +53,17 @@ component, State = context, Data = reference/util.) No change dates — git owns
 **Backend files now logging-instrumented:** `ghar_api/app/main.py` (lifespan
 init/shutdown, middleware, recommendation + `/health`), `ghar_api/app/db.py`
 (pool + `health_counts`).
+
+## Error-handling package (`ghar_errors/`) — see F-004
+| File | Layer | Purpose |
+|---|---|---|
+| `__init__.py` | errors | Public API: exception classes, `ERROR_CODES`, `retry_transient` |
+| `exceptions.py` | errors | GharError hierarchy (§4); each carries code + http_status |
+| `codes.py` | errors | Governed error-code register (§5) |
+| `retry.py` | errors | `retry_transient` bounded-backoff util (§6) |
+| `ghar_api/app/error_handlers.py` | API | Central exception→response handlers; GHAR_ENV gating |
+| `tests/test_resilience.py` | test | §20 negative-path suite |
+
+**Backend files now resilience-wired:** `ghar_api/app/main.py` (handlers installed,
+startup fail-fast), `ghar_api/app/db.py` (retry + timeout + psycopg2→taxonomy),
+`ghar_api/app/settings.py` (`GHAR_ENV`).

@@ -88,3 +88,26 @@ guarded by `ghar_re/validate.py` (16/16).
 **Deferred.** Per-hard-filter removal counts (diet/allergen/jain) need an additive
 change in frozen `ghar_re/engine.py` → RFC. Seed/migration events aren't added
 (that code lives in the read-only Repo). See `06_DECISIONS` D-002…D-004.
+
+---
+
+## F-004 — Error handling & resilience (backend)
+
+**Purpose.** Fail safely and predictably — safety fails closed, soft signals degrade,
+never sacrifice correctness for completeness. **Status.** Framework built (§21 steps
+1–4, 6, 9); step 5 RFC-gated; steps 7/8 blocked/deferred. **Spec.** *Error Handling &
+Resilience Spec v1* — `docs/Code - Assisstance/ghar_error_handling_resilience_spec_v1.md`
+(FROZEN); not duplicated here.
+
+**Package `ghar_errors/`** — the GharError hierarchy (§4), the governed error-code
+register (§5), and `retry_transient` (bounded backoff, transient-only, §6).
+**Wiring.** `install_error_handlers` maps exception → HTTP + a `{code,message,request_id}`
+body; `GHAR_ENV` gates dev detail/trace vs generic prod messages; Pydantic validation →
+VAL001/400; unexpected → generic 500/SYS001. Startup fails hard on bad config / empty
+catalogue / empty allergen safety-reference (§10). DB layer: statement_timeout, retried
+acquisition, psycopg2 → taxonomy (DB001/DB004/DB021); each write is one atomic
+transaction (§12).
+**Config.** `GHAR_ENV` (local|prod). **Tests.** `tests/test_resilience.py`.
+**RFC-gated / deferred.** Fail-closed wiring inside the frozen engine filters →
+`RFC-ERR-001` (DRAFT). Seed abort/warn (§15) lives in the read-only Repo; jobs +
+circuit breakers deferred (§16, ERR-F1). See `06_DECISIONS` D-005/D-006.
