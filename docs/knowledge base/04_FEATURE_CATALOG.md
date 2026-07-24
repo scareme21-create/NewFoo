@@ -71,8 +71,9 @@ payload→engine mapping.
 **Purpose.** Consistent, diagnosable logs across API / engine / DB so "did this
 run, and why did it fail?" is answerable from the log — not a phone screenshot.
 **Status.** Framework built (spec §16 steps 1–7). **Spec.** *Logging & Observability
-Spec v1* (FROZEN contract — format, levels, categories, required events); this
-entry does NOT duplicate it.
+Spec v1* — `docs/Code - Assisstance/ghar_logging_observability_spec_v1.md` (FROZEN
+contract — format, levels, categories, required events); this entry does NOT
+duplicate it.
 
 **Package `ghar_logging/`** — `get_logger()` (normalises modules to the frozen
 `ghar.*` namespaces), `init_logging()`/`shutdown_logging()`, an IST formatter, a
