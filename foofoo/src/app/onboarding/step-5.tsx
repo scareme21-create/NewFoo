@@ -54,11 +54,14 @@ const EAT_OUT: ChipOption[] = [
   { value: 'daily', label: 'Almost Daily' },
 ];
 
+// Plain-language options (founder ruling 2026-07-24). UI-level values; toProfile.ts
+// resolves each to a frozen §S3 engine objective token. 'discover' also sets a
+// collect-only wants_discovery flag (v1 discovery is gated; see toProfile.ts).
 const OBJECTIVES: ChipOption[] = [
-  { value: 'awesome_taste', label: 'Awesome Taste' },
-  { value: 'healthy_living', label: 'Healthy Living' },
+  { value: 'tasty', label: 'To get tasty options' },
+  { value: 'healthy', label: 'To get healthy options' },
+  { value: 'discover', label: 'To discover' },
   { value: 'into_fitness', label: 'Into Fitness' },
-  { value: 'protein_calculator', label: 'Protein Calculator' },
 ];
 
 // Single-select fields Screen 5 sets on the context.
