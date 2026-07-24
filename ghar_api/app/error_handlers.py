@@ -8,6 +8,7 @@ tracebacks/SQL are never leaked to clients. Response detail is gated by GHAR_ENV
 import traceback
 
 from fastapi import Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from ghar_errors import GharError
@@ -36,6 +37,15 @@ async def _handle_ghar_error(_request: Request, exc: GharError) -> JSONResponse:
     return JSONResponse(_body(exc.code, exc.message, detail=exc.detail), status_code=exc.http_status)
 
 
+async def _handle_validation(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    # Pydantic boundary validation (§9) -> our VAL001/400 shape, not FastAPI's default 422.
+    log.warning("VAL001 request validation failed", extra={"category": "API"})
+    return JSONResponse(
+        _body("VAL001", "One or more fields are missing or invalid.", detail=str(exc.errors())),
+        status_code=400,
+    )
+
+
 async def _handle_unexpected(_request: Request, exc: Exception) -> JSONResponse:
     # Unexpected bug (§18): the ONE place that logs the traceback; SYS001 / generic 500.
     log.exception("unhandled exception", extra={"category": "API"})
@@ -46,5 +56,6 @@ async def _handle_unexpected(_request: Request, exc: Exception) -> JSONResponse:
 
 
 def install_error_handlers(app) -> None:
+    app.add_exception_handler(RequestValidationError, _handle_validation)
     app.add_exception_handler(GharError, _handle_ghar_error)
     app.add_exception_handler(Exception, _handle_unexpected)

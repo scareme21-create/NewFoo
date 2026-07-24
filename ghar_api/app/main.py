@@ -13,6 +13,7 @@ _IST = ZoneInfo("Asia/Kolkata")
 from ghar_re import load_config, load_catalogue, recommend
 from ghar_logging import get_logger, init_logging, shutdown_logging
 from ghar_logging.middleware import RequestLoggingMiddleware
+from ghar_errors import GharError, GharConfigError, SafetyUnavailableError
 from .error_handlers import install_error_handlers
 from .settings import settings
 from .state import state
@@ -32,9 +33,24 @@ async def lifespan(app: FastAPI):
     init_logging()  # first, so the rest of startup is logged
     log.info("API starting: loading config + catalogue", extra={"category": "SYSTEM"})
     os.environ["GHAR_CONFIG_DIR"] = settings.GHAR_CONFIG_DIR
-    state.config = load_config(settings.GHAR_CONFIG_DIR)
+
+    # Startup fails hard; runtime contains (Resilience spec §10). Bad config, an empty
+    # catalogue, or an empty allergen safety-reference must abort boot loudly — never
+    # be discovered mid-recommendation.
+    try:
+        state.config = load_config(settings.GHAR_CONFIG_DIR)
+    except GharError:
+        raise
+    except Exception as e:
+        log.exception("config load failed", extra={"category": "SYSTEM"})
+        raise GharConfigError("configuration failed to load", code="CFG002", detail=str(e))
+    if not state.config:
+        raise GharConfigError("configuration is empty", code="CFG001")
+
     dsn = {"dsn": settings.SUPABASE_DB_URL} if settings.SUPABASE_DB_URL else None
     state.catalogue = load_catalogue(dsn) if dsn else load_catalogue()
+    if not state.catalogue:
+        raise GharConfigError("dish catalogue is empty at startup", code="CFG002")
     v = dict(state.config["_stamp"])
     cfgver = v.get("base_weights")
     state.versions = {"spine": "v1.0", "kb": "v0.2", "config": str(cfgver)}
@@ -42,6 +58,10 @@ async def lifespan(app: FastAPI):
     state.config_stamp = f"Spine v1.0 · KB v0.2 · Config {v.get('base_weights')}/{v.get('pairing_rules')}"
     if settings.SUPABASE_DB_URL:
         db.init_pool(); db.load_reference(state.catalogue)
+        # Safety-reference presence check: without the allergen slug->id map we cannot
+        # guarantee any dish is safe -> refuse to boot (§1 corner case, §10).
+        if not db.REF.get("allergen"):
+            raise SafetyUnavailableError("allergen safety-reference empty at startup", code="SAFE001")
         db.ensure_release(state.release_id, "v1.0", "v0.2", str(cfgver))
     log.info(f"API ready: {len(state.catalogue)} dishes loaded | {state.config_stamp}", extra={"category": "SYSTEM"})
     yield
