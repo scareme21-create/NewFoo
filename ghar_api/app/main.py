@@ -7,6 +7,8 @@ from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from ghar_re import load_config, load_catalogue, recommend
+from ghar_logging import get_logger, init_logging, shutdown_logging
+from ghar_logging.middleware import RequestLoggingMiddleware
 from .settings import settings
 from .state import state
 from .auth import current_user
@@ -16,8 +18,12 @@ from .models import (RecommendRequest, RecommendResponse, Plate, ThetaStamp,
 from ghar_re import profile as prof
 from .onboarding import normalize_onboarding
 
+log = get_logger(__name__)  # -> ghar.api
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    init_logging()  # first, so the rest of startup is logged
+    log.info("API starting: loading config + catalogue", extra={"category": "SYSTEM"})
     os.environ["GHAR_CONFIG_DIR"] = settings.GHAR_CONFIG_DIR
     state.config = load_config(settings.GHAR_CONFIG_DIR)
     dsn = {"dsn": settings.SUPABASE_DB_URL} if settings.SUPABASE_DB_URL else None
@@ -30,11 +36,15 @@ async def lifespan(app: FastAPI):
     if settings.SUPABASE_DB_URL:
         db.init_pool(); db.load_reference(state.catalogue)
         db.ensure_release(state.release_id, "v1.0", "v0.2", str(cfgver))
+    log.info(f"API ready: {len(state.catalogue)} dishes loaded | {state.config_stamp}", extra={"category": "SYSTEM"})
     yield
+    log.info("API shutting down", extra={"category": "SYSTEM"})
     state.catalogue = None; state.config = None
+    shutdown_logging()
 
 app = FastAPI(title="Ghar RE API", version="0.2.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(RequestLoggingMiddleware)  # outermost app middleware: times every request
 
 def _theta_stamp(th):
     return ThetaStamp(blend=th.blend, income_band=th.income_band, income_conf=th.income_conf,
