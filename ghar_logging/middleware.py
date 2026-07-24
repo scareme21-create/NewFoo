@@ -42,8 +42,10 @@ class RequestLoggingMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         except Exception:
+            # Timing line only — the central exception handler owns the traceback,
+            # so we don't double-log it here (§11 "log once").
             duration_ms = int((time.perf_counter() - started) * 1000)
-            logger.exception(f"{method} {path} failed", extra={"category": "API", "duration_ms": duration_ms})
+            logger.warning(f"{method} {path} errored", extra={"category": "API", "duration_ms": duration_ms})
             raise
         else:
             duration_ms = int((time.perf_counter() - started) * 1000)

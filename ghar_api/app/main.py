@@ -13,6 +13,7 @@ _IST = ZoneInfo("Asia/Kolkata")
 from ghar_re import load_config, load_catalogue, recommend
 from ghar_logging import get_logger, init_logging, shutdown_logging
 from ghar_logging.middleware import RequestLoggingMiddleware
+from .error_handlers import install_error_handlers
 from .settings import settings
 from .state import state
 from .auth import current_user
@@ -51,6 +52,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Ghar RE API", version="0.2.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 app.add_middleware(RequestLoggingMiddleware)  # outermost app middleware: times every request
+install_error_handlers(app)                   # central type -> response mapping (§11)
 
 def _theta_stamp(th):
     return ThetaStamp(blend=th.blend, income_band=th.income_band, income_conf=th.income_conf,

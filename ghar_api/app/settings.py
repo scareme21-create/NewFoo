@@ -8,6 +8,10 @@ except Exception:
     pass
 
 class Settings:
+    # Single dev-vs-prod switch (Resilience spec §11): 'local' returns verbose error
+    # detail (message+detail+trace); 'prod' returns safe, generic messages only.
+    # Defaults to 'local' (this build runs locally); production MUST set GHAR_ENV=prod.
+    GHAR_ENV          = os.environ.get("GHAR_ENV", "local").lower()
     SUPABASE_DB_URL   = os.environ.get("SUPABASE_DB_URL", "")
     SUPABASE_JWT_SECRET = os.environ.get("SUPABASE_JWT_SECRET", "")
     AUTH_REQUIRED     = os.environ.get("AUTH_REQUIRED", "false").lower() == "true"
