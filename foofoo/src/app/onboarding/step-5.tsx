@@ -143,11 +143,6 @@ export default function OnboardingStep5() {
             Continue  →
           </Text>
         </Pressable>
-        <Pressable onPress={finish} style={styles.skipWrap} hitSlop={8}>
-          <Text style={[styles.skip, { color: t.colors.textSecondary, fontFamily: t.fonts.bodyMedium }]}>
-            Skip for now
-          </Text>
-        </Pressable>
       </View>
     </View>
   );
@@ -179,6 +174,4 @@ const styles = StyleSheet.create({
   footer: { paddingTop: 8 },
   button: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   buttonLabel: { fontSize: 16 },
-  skipWrap: { alignItems: 'center', marginTop: 12, paddingVertical: 6 },
-  skip: { fontSize: 14 },
 });
