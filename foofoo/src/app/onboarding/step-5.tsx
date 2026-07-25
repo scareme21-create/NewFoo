@@ -17,6 +17,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
 
 import { useTheme } from '@/theme';
 import { useOnboarding, isSplitAgeHousehold, type OnboardingAnswers } from '@/onboarding/OnboardingContext';
@@ -83,9 +84,9 @@ export default function OnboardingStep5() {
   };
 
   function finish() {
-    // Final Dish Selection + the /v1/onboarding submit come next; inert until then
-    // (same forward-reference pattern as earlier screens). Both Skip and Continue
-    // land here — nothing is required on this screen.
+    // Both Skip and Continue advance to Final Dish Selection (the CSC matrix). The
+    // /v1/onboarding submit is wired in the integration pass, not here.
+    router.push('/onboarding/final-dish');
   }
 
   return (
