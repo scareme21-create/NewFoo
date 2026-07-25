@@ -22,7 +22,10 @@ export default function FinalDishIntro() {
   // Which Final Dish style this intro leads into: the grid (default) or the swipe deck.
   // Lets the same "curating" pre-screen front both styles during the comparison phase.
   const { style } = useLocalSearchParams<{ style?: string }>();
-  const target = style === 'style2' ? '/onboarding/final-dish-style2' : '/onboarding/final-dish';
+  const target =
+    style === 'plan' ? '/plan'
+    : style === 'style2' ? '/onboarding/final-dish-style2'
+    : '/onboarding/final-dish';
 
   useEffect(() => {
     // Cosmetic "curating" beat; becomes the real matrix fetch in the integration pass.

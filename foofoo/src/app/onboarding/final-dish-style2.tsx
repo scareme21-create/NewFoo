@@ -181,7 +181,7 @@ export default function FinalDishSwipeDeck() {
       <View style={[styles.footer, { paddingBottom: insets.bottom + t.spacing.md }]}>
         {done && (
           <Pressable
-            onPress={() => { /* Plan page next; inert until built */ }}
+            onPress={() => router.replace({ pathname: '/onboarding/final-dish-intro', params: { style: 'plan' } })}
             style={({ pressed }) => [styles.button, { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 }]}>
             <Text style={[styles.buttonLabel, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
               Finish  →

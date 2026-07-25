@@ -11,11 +11,19 @@
  * auth -> onboarding -> ...)
  */
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
-import { router } from 'expo-router';
+import { router, Redirect } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme';
+
+// TEMP DEV SHORTCUT — remove when rewiring the real entry flow.
+// Boots straight into a screen under review (currently the Plan page) so the UI can be
+// built and reviewed without signing up on every reload (in-memory Supabase session
+// drops the login on reload). Set to false — or delete this + the guard below — to
+// restore the normal splash → auth → Create ID → onboarding flow.
+const DEV_START_AT_ONBOARDING = false;
+const DEV_START_ROUTE = '/plan'; // review target when the flag is on
 
 /** Placeholder brand mark: a calendar (planning) holding a steaming dish (food). */
 function FooFooMark({ size = 120 }: { size?: number }) {
@@ -51,9 +59,15 @@ export default function SplashOne() {
   // Auto-advance to Splash 2 after a short beat. replace() so the back
   // button doesn't return into the splash. Timer cleared if we leave early.
   useEffect(() => {
+    if (DEV_START_AT_ONBOARDING) return; // dev: skip the auto-advance while jumping to onboarding
     const timer = setTimeout(() => router.replace('/splash-2'), 2200);
     return () => clearTimeout(timer);
   }, []);
+
+  // Dev shortcut: hand straight off to the screen under review (see the flag above).
+  if (DEV_START_AT_ONBOARDING) {
+    return <Redirect href={DEV_START_ROUTE} />;
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: t.colors.background }]}>

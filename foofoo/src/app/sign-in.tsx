@@ -56,7 +56,7 @@ export default function SignIn() {
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (error) { setErrorMsg(error.message); return; }
-        router.replace('/authed');
+        router.replace('/plan'); // existing user lands on the Plan (Home) page
       }
     } catch (e: any) {
       setErrorMsg(e?.message ?? 'Something went wrong. Please try again.');
