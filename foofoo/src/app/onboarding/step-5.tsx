@@ -84,9 +84,10 @@ export default function OnboardingStep5() {
   };
 
   function finish() {
-    // Both Skip and Continue advance to Final Dish Selection (the CSC matrix). The
-    // /v1/onboarding submit is wired in the integration pass, not here.
-    router.push('/onboarding/final-dish');
+    // Both Skip and Continue advance to the Final Dish intro ("curating") screen, which
+    // then leads into the calibration grid. The /v1/onboarding submit is wired in the
+    // integration pass, not here.
+    router.push('/onboarding/final-dish-intro');
   }
 
   return (
