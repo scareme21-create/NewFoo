@@ -73,8 +73,10 @@ export default function FinalDishSelection() {
 
   function finish() {
     if (!canFinish) return;
-    // Plan page is next; inert until it's built. The likes become calibration/seed
-    // feedback events here in the integration pass.
+    // TEMP (review): chain to the Style-2 pre-screen so both Final Dish styles can be
+    // walked in one pass on-device. Revert to the Plan page / submit once a style is
+    // picked. The likes become calibration/seed feedback events in the integration pass.
+    router.push({ pathname: '/onboarding/final-dish-intro', params: { style: 'style2' } });
   }
 
   return (
