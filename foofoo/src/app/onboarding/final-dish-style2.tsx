@@ -1,15 +1,17 @@
 /**
+ * ⚠ STATUS: FINALIZED BUT NOT USED. Style 1 (the grid, final-dish.tsx) was chosen as the
+ * Final Dish design (see PKB 06_DECISIONS D-007). This swipe-deck alternative is retained
+ * for reference but is DELINKED — no route navigates here. To revive it, re-wire the intro
+ * (final-dish-intro.tsx) to point at this screen. Do not delete without founder sign-off.
+ *
  * Final Dish Selection — "Onboarding Style 2" (ui ux.pdf p.14): a SWIPE DECK.
  * "Swipe Left to Reject and Right to Accept" — one large, rich dish card at a time
  * (image + name + description + tags), grouped by slot (Breakfast → Lunch → Dinner).
  * Rendered in the app's cream/terracotta theme tokens (mockup green is just the mockup).
  *
- * Alternative to Style 1 (the grid) — built as its own route so both can be compared
- * on-device before the founder picks one. Reached via the shared intro/"curating"
- * pre-screen (final-dish-intro?style=style2). NON-SKIPPABLE: the deck runs all 15 (5 per
- * meal × 3), and when it's done says "I think I have enough here" → Finish. Swipe
- * accept/reject is the MULTI like/dislike signal the frozen CSC calibration (RES-F13)
- * wants — see the to-do "reconcile interaction model".
+ * NON-SKIPPABLE: the deck runs all 15 (5 per meal × 3), and when it's done says "I think I
+ * have enough here" → Finish. Swipe Like/Dislike is the MULTI like/dislike signal the frozen
+ * CSC calibration (RES-F13) wants — see the to-do "reconcile interaction model".
  *
  * IMPLEMENTATION: RN core PanResponder + Animated (no react-native-gesture-handler, so
  * no GestureHandlerRootView needed at the app root — keeps this screen self-contained).
@@ -147,7 +149,7 @@ export default function FinalDishSwipeDeck() {
                 <Text style={[styles.badgeText, { color: t.colors.success }]}>LIKE</Text>
               </Animated.View>
               <Animated.View style={[styles.badge, styles.badgeReject, { borderColor: t.colors.primary, opacity: rejectOpacity }]}>
-                <Text style={[styles.badgeText, { color: t.colors.primary }]}>NOPE</Text>
+                <Text style={[styles.badgeText, { color: t.colors.primary }]}>DISLIKE</Text>
               </Animated.View>
 
               <View style={[styles.image, { backgroundColor: t.colors.surfaceMuted, borderColor: t.colors.border }]} />
@@ -165,7 +167,7 @@ export default function FinalDishSwipeDeck() {
               <Pressable
                 onPress={() => forceSwipe('reject')}
                 style={({ pressed }) => [styles.actionBtn, { borderColor: t.colors.border, opacity: pressed ? 0.8 : 1 }]}>
-                <Text style={[styles.actionText, { color: t.colors.primary, fontFamily: t.fonts.bodySemiBold }]}>✕  Pass</Text>
+                <Text style={[styles.actionText, { color: t.colors.primary, fontFamily: t.fonts.bodySemiBold }]}>✕  Dislike</Text>
               </Pressable>
               <Pressable
                 onPress={() => forceSwipe('accept')}
@@ -209,9 +211,9 @@ const styles = StyleSheet.create({
   desc: { fontSize: 15, lineHeight: 22, marginTop: 10 },
   tags: { fontSize: 13, lineHeight: 18, marginTop: 14 },
 
-  badge: { position: 'absolute', top: 28, borderWidth: 3, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, zIndex: 2 },
-  badgeAccept: { right: 24, transform: [{ rotate: '12deg' }] },
-  badgeReject: { left: 24, transform: [{ rotate: '-12deg' }] },
+  badge: { position: 'absolute', top: 52, borderWidth: 3, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, zIndex: 2 },
+  badgeAccept: { right: 60, transform: [{ rotate: '12deg' }] },
+  badgeReject: { left: 60, transform: [{ rotate: '-12deg' }] },
   badgeText: { fontSize: 22, fontWeight: '800', letterSpacing: 1 },
 
   actions: { flexDirection: 'row', gap: 12, marginTop: 20 },

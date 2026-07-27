@@ -73,10 +73,10 @@ export default function FinalDishSelection() {
 
   function finish() {
     if (!canFinish) return;
-    // TEMP (review): chain to the Style-2 pre-screen so both Final Dish styles can be
-    // walked in one pass on-device. Revert to the Plan page / submit once a style is
-    // picked. The likes become calibration/seed feedback events in the integration pass.
-    router.push({ pathname: '/onboarding/final-dish-intro', params: { style: 'style2' } });
+    // Final onboarding step → Plan (Home). replace() so Back doesn't re-enter onboarding.
+    // WIRE: the /v1/onboarding submit + calibration feedback POST happen here in the
+    // integration pass; the likes become calibration/seed events.
+    router.replace('/plan');
   }
 
   return (

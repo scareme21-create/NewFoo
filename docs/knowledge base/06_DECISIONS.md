@@ -98,3 +98,21 @@ For a solo v1 at low traffic, per-external-call timeout + degrade is sufficient;
 circuit-breaker state machine is not built now. External-call handling stays in one
 place per service so a breaker can wrap it later without touching call sites. Retry is a
 hand-rolled stdlib util (no `tenacity`) — revisit if it proves insufficient (ERR-F4).
+
+## D-007 — Final Dish: Style 1 (grid) chosen; Style 2 (swipe) finalized but not used
+
+**Date:** 2026-07-25 · **Area:** onboarding Final Dish Selection · **Status:** finalized
+
+Two UI treatments of the onboarding-closing Final Dish screen were built and compared
+on-device: **Style 1** — a 3×5 grid, multi tap-to-like, at least one per meal
+(`foofoo/src/app/onboarding/final-dish.tsx`); **Style 2** — a swipe deck, Like/Dislike one
+card at a time (`foofoo/src/app/onboarding/final-dish-style2.tsx`).
+
+**Decision.** **Style 1 (grid) is the chosen design.** The flow is Screen 5 → intro
+("curating", `final-dish-intro.tsx`) → Final Dish grid → Plan. **Style 2 is finalized but
+NOT USED** — retained in the repo for reference and fully **delinked** (no route navigates
+to it; a STATUS banner marks the file). Nothing was deleted. To revive Style 2, re-wire the
+intro to point at it. If Style 2 stays unused through launch prep, revisit whether to remove.
+
+Open follow-up: the grid's like-signal still needs reconciling with the frozen CSC
+calibration (planted positives/negatives) during backend integration — tracked separately.

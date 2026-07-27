@@ -11,7 +11,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 
 import { useTheme } from '@/theme';
 
@@ -19,13 +19,6 @@ export default function FinalDishIntro() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const [ready, setReady] = useState(false);
-  // Which Final Dish style this intro leads into: the grid (default) or the swipe deck.
-  // Lets the same "curating" pre-screen front both styles during the comparison phase.
-  const { style } = useLocalSearchParams<{ style?: string }>();
-  const target =
-    style === 'plan' ? '/plan'
-    : style === 'style2' ? '/onboarding/final-dish-style2'
-    : '/onboarding/final-dish';
 
   useEffect(() => {
     // Cosmetic "curating" beat; becomes the real matrix fetch in the integration pass.
@@ -55,7 +48,7 @@ export default function FinalDishIntro() {
       <View style={styles.footer}>
         {ready ? (
           <Pressable
-            onPress={() => router.replace(target)}
+            onPress={() => router.replace('/onboarding/final-dish')}
             style={({ pressed }) => [styles.button, { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 }]}>
             <Text style={[styles.buttonLabel, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
               Show me  →
