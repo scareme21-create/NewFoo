@@ -23,6 +23,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 
 import { useTheme } from '@/theme';
+import { supabase } from '@/lib/supabase';
+import { useOnboarding } from '@/onboarding/OnboardingContext';
+import { toProfilePayload } from '@/onboarding/toProfile';
+import { submitOnboarding } from '@/lib/gharApi';
 
 type Dish = { id: string; name: string };
 type Slot = { slot: string; dishes: Dish[] };
@@ -58,6 +62,7 @@ const ROWS = 5; // 5 dishes per slot
 export default function FinalDishSelection() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { answers } = useOnboarding();
   // Multi-like set. At least one per slot is required to finish (min 3, max 15).
   const [liked, setLiked] = useState<string[]>([]);
 
@@ -71,12 +76,18 @@ export default function FinalDishSelection() {
     [liked],
   );
 
-  function finish() {
+  async function finish() {
     if (!canFinish) return;
-    // Final onboarding step → Plan (Home). replace() so Back doesn't re-enter onboarding.
-    // WIRE: the /v1/onboarding submit + calibration feedback POST happen here in the
-    // integration pass; the likes become calibration/seed events.
-    router.replace('/plan');
+    // Submit the onboarding profile (screens 1–5) in the BACKGROUND, then go straight to
+    // Plan — we don't block the user on the network (it may be unreachable; api.ts degrades).
+    // getSession() is local (no network); the Final Dish likes become calibration feedback
+    // in a later step, not part of this profile submit.
+    const { data } = await supabase.auth.getSession();
+    const uid = data.session?.user?.id ?? null;
+    void submitOnboarding(uid, toProfilePayload(answers)).then((res) => {
+      if (!res.ok) console.warn('[onboarding] submit failed:', res.error.code, res.error.message);
+    });
+    router.replace('/plan'); // replace() so Back doesn't re-enter onboarding
   }
 
   return (

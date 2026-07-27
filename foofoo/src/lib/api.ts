@@ -16,16 +16,12 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError 
 
 const DEFAULT_TIMEOUT_MS = 12000;
 
-export async function postJson<T>(path: string, body: unknown, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<ApiResult<T>> {
+/** Shared fetch + timeout + error-envelope parsing for GET/POST. */
+async function request<T>(path: string, init: RequestInit, timeoutMs: number): Promise<ApiResult<T>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    const res = await fetch(`${API_BASE_URL}${path}`, { ...init, signal: controller.signal });
     const json = await res.json().catch(() => null);
     if (!res.ok) {
       const err = (json && json.error) || {};
@@ -50,4 +46,16 @@ export async function postJson<T>(path: string, body: unknown, timeoutMs = DEFAU
   } finally {
     clearTimeout(timer);
   }
+}
+
+export function getJson<T>(path: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<ApiResult<T>> {
+  return request<T>(path, { method: 'GET' }, timeoutMs);
+}
+
+export function postJson<T>(path: string, body: unknown, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<ApiResult<T>> {
+  return request<T>(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }, timeoutMs);
 }
