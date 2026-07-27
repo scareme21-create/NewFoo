@@ -23,3 +23,31 @@ export function submitOnboarding(
 ): Promise<ApiResult<OnboardingResponse>> {
   return postJson<OnboardingResponse>('/v1/onboarding', { user_id: userId, profile });
 }
+
+// POST /v1/recommend — ranked plates for ONE meal slot (call once per slot for a day).
+// NOTE: Plate has no time/calories/complexity/hashtags yet — the Plan degrades those fields
+// until the backend surfaces dish metadata (catalogue + dish_macro) on this response.
+export type Plate = {
+  rank: number;
+  plate_type: string;               // 'pair' | 'single' | 'standalone'
+  heroes: string[];                 // decision dish(es); the support carb is an editable staple
+  support_carb: string | null;
+  plate_score: number;
+  why: string;                      // explainability string
+  explain: Record<string, unknown>;
+};
+export type RecommendContext = { slot: string; date?: string; modes?: string[]; calorie_target?: number };
+export type RecommendResponse = {
+  pull_id: string;
+  config_stamp: string;
+  theta: Record<string, unknown>;
+  plates: Plate[];
+  warnings: string[];
+};
+export function getRecommendation(
+  userId: string | null,
+  context: RecommendContext,
+  k = 7,
+): Promise<ApiResult<RecommendResponse>> {
+  return postJson<RecommendResponse>('/v1/recommend', { user_id: userId, context, k });
+}

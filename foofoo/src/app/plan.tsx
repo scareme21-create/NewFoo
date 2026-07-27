@@ -23,12 +23,14 @@
  *
  * UI + local state only; icons are simple placeholder glyphs (swap for an icon set later).
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
+import { supabase } from '@/lib/supabase';
+import { getRecommendation, type Plate } from '@/lib/gharApi';
 
 type Dish = {
   id: string;
@@ -93,6 +95,21 @@ const FILTER_OPTIONS: Record<FilterKey, string[]> = {
   Diet: ['Veg', 'Egg', 'Jain', 'Chicken', 'Vegan'],
 };
 const TABS = ['Home', 'Plan', 'Pantry', 'Social', 'More'];
+const SLOT_KEYS: SlotKey[] = ['Breakfast', 'Lunch', 'Dinner'];
+
+/** Map an engine Plate → the Plan's Dish. time/calories/complexity/hashtags aren't in the
+ *  Plate model yet, so they degrade to empty until the backend surfaces dish metadata. */
+function plateToDish(p: Plate): Dish {
+  return {
+    id: `r${p.rank}-${p.heroes.join('+')}`,
+    name: p.heroes.join(' + '),
+    desc: p.why,
+    tags: '',
+    time: '',
+    cal: 0,
+    complexity: '',
+  };
+}
 
 export default function PlanPage() {
   const t = useTheme();
@@ -114,6 +131,35 @@ export default function PlanPage() {
     Breakfast: false, Lunch: false, Dinner: false,
   });
   const [liked, setLiked] = useState<string[]>([]);
+  // True when the placeholder day is showing because /v1/recommend couldn't be reached.
+  const [usingSample, setUsingSample] = useState(false);
+
+  // Load the day from the engine: one /v1/recommend per slot. If any slot fails (offline /
+  // API unreachable / no stored profile yet), keep the placeholder day and flag it.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      const uid = data.session?.user?.id ?? null;
+      const date = new Date().toISOString().slice(0, 10);
+      const results = await Promise.all(
+        SLOT_KEYS.map((s) => getRecommendation(uid, { slot: s.toLowerCase(), date, modes: [] })),
+      );
+      if (cancelled) return;
+      const next = {} as Record<SlotKey, { main: Dish; options: Dish[] }>;
+      let allOk = true;
+      SLOT_KEYS.forEach((s, i) => {
+        const r = results[i];
+        if (r.ok && r.data.plates.length > 0) {
+          next[s] = { main: plateToDish(r.data.plates[0]), options: r.data.plates.slice(1).map(plateToDish) };
+        } else {
+          allOk = false;
+        }
+      });
+      if (allOk) { setPlan(next); setUsingSample(false); } else { setUsingSample(true); }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   const visibleSlots = useMemo(() => {
     // WIRE: Meal filter feeds context; here it just narrows which cards show.
@@ -237,6 +283,11 @@ export default function PlanPage() {
         </View>
       ) : (
         <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+          {usingSample && (
+            <Text style={[styles.sampleNote, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
+              Showing sample meals — couldn't reach the kitchen.
+            </Text>
+          )}
           {/* 3. Meal cards */}
           {visibleSlots.map((s) => (
             <MealCard
@@ -365,7 +416,7 @@ function MealCard({ slot, dish, options, showCal, expanded, liked, onToggleExpan
 }
 
 function metaLine(d: Dish, showCal: boolean): string {
-  return [d.time, showCal ? `${d.cal} Cal` : null, d.complexity].filter(Boolean).join('  ·  ');
+  return [d.time, showCal && d.cal > 0 ? `${d.cal} Cal` : null, d.complexity].filter(Boolean).join('  ·  ');
 }
 
 // --- Placeholder glyphs (built from views; swap for a real icon set later) ---
@@ -421,6 +472,7 @@ const styles = StyleSheet.create({
   check: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 
   body: { flex: 1, paddingHorizontal: 16 },
+  sampleNote: { fontSize: 12, lineHeight: 16, textAlign: 'center', marginTop: 8 },
   mealBlock: { marginTop: 4 },
   slotLabel: { fontSize: 12, letterSpacing: 1, marginTop: 10, marginBottom: 6 },
   card: { borderRadius: 16, borderWidth: 1, padding: 10 },
