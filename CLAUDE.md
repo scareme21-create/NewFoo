@@ -168,17 +168,29 @@ Migrations are **immutable**: never edit an existing migration; create a new one
 for every schema change (001–031 frozen; new features start at 100+).
 
 ## Testing
-Accompany new functionality with appropriate tests where practical. Safety rules
-(allergen / Jain / veg-day / fasting / child / elder floors) must be enforced in
-code and covered by tests — not left to guidance alone.
-- Error paths are tested, not just success: the negative-test list in the Resilience
-  Spec (empty pool, DB down, weather timeout, per-dish safety failure, missing safety
-  cache, duplicate seed, migration failure, …) must be covered before beta. The
-  required log events per the Logging Spec are part of a component's Definition of Done.
+Two levels: **unit tests** for individual functions/modules (each D1–D7 derivation, each
+BASE scoring module, filters, config load/validate/freeze) and **integration tests** for
+cross-layer behaviour (onboarding → θ → filter → score → pair → assemble-7, API endpoints,
+the seed loader). Add fixed-input **regression tests** for the engine — deterministic
+output must not change on a refactor (see Recommendation engine).
+- **Safety rules** (allergen / Jain / veg-day / fasting / child / elder floors) are enforced
+  in code and covered by tests — never left to guidance alone, never weakened or skipped to
+  make a change pass.
+- **Cadence (founder-set):** run the relevant **unit** tests after each step — fast, and a
+  task isn't done until they pass with nothing previously green regressed. The heavier
+  **integration / regression / safety** suite runs before a commit that touches the engine
+  or shared logic (say it's running first); pure-UI commits skip it. **E2E / visual** runs
+  only on request. Never spin up the heavy suites on every small change.
+- If a change legitimately alters expected output, update the affected snapshot in the same
+  change and flag it for review; never edit a test only to silence a failure.
+- The authoritative required-test lists live in the specs (Error-Handling Spec §20, Logging
+  Spec §14, execution-roadmap Phase 4) and in `09_TESTING_STANDARDS.md` when earned — do not
+  restate them here.
 
 ## Git
-You prepare and create commits on the founder's behalf. Before committing:
-verify the code runs, verify relevant tests pass, update affected docs, and
+You prepare and create commits on the founder's behalf. Before committing: verify the
+code runs; run the tests appropriate to the change (the engine regression/integration
+suite for anything touching the engine or shared logic); update affected docs; and
 review the diff for unintended changes. Summarize the diff before committing.
 Commit messages explain the business purpose, not just the technical change.
 Never mix unrelated changes in one commit.
