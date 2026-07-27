@@ -51,3 +51,31 @@ export function getRecommendation(
 ): Promise<ApiResult<RecommendResponse>> {
   return postJson<RecommendResponse>('/v1/recommend', { user_id: userId, context, k });
 }
+
+// POST /v1/feedback — behavioural signals. event_source: calibration|selection|adhoc_filter|cooked.
+// `select` promotes a chosen plate into meal_plan_entry.
+// ⚠ BLOCKED until /v1/recommend returns dish/plate IDs: dish_id, source_plate_id, and the
+// select.*_dish_id fields are server UUIDs the client doesn't have (Plate returns only names).
+// Foundation only; not called yet — see the backend to-do to expose IDs on the Plate.
+export type FeedbackSelect = {
+  plate_type?: string;
+  hero_dish_id?: string;
+  pair_dish_id?: string;
+  support_carb_dish_id?: string;
+  state?: string; // default 'selected'
+};
+export type FeedbackRequest = {
+  user_id: string;
+  event_source: string;
+  dish_id?: string;
+  source_plate_id?: string;
+  slot?: string;
+  plan_date?: string;
+  strength?: string; // soft | hard | seed | contextual
+  payload?: Record<string, unknown>;
+  select?: FeedbackSelect;
+};
+export type FeedbackResponse = { signal_id: string; meal_plan_entry_id?: string };
+export function sendFeedback(req: FeedbackRequest): Promise<ApiResult<FeedbackResponse>> {
+  return postJson<FeedbackResponse>('/v1/feedback', req);
+}
