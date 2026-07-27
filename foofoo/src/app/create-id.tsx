@@ -9,7 +9,7 @@
  */
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
@@ -55,6 +55,7 @@ export default function CreateId() {
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: t.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Pressable style={styles.flex} onPress={() => Keyboard.dismiss()} accessible={false}>
       <Animated.View entering={FadeIn.duration(500)} style={styles.content}>
         <Text style={[styles.title, { color: t.colors.heading, fontFamily: t.fonts.headlineBold }]}>
           What should we{'\n'}call you?
@@ -96,12 +97,14 @@ export default function CreateId() {
           </Pressable>
         </Animated.View>
       </Animated.View>
+      </Pressable>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 },
+  flex: { flex: 1, justifyContent: 'center' }, // dismiss-on-tap layer; keeps content centred
   content: { alignSelf: 'stretch' },
   title: { fontSize: 32, lineHeight: 38 },
   subtitle: { fontSize: 15, lineHeight: 22, marginTop: 12, marginBottom: 28 },

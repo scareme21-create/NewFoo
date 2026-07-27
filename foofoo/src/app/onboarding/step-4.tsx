@@ -20,8 +20,8 @@
  *
  * Nothing is required here; Continue is always enabled (§5A).
  */
-import { useRef } from 'react';
-import { KeyboardAvoidingView, type LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, type LayoutChangeEvent, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -87,7 +87,18 @@ export default function OnboardingStep4() {
     scrollRef.current?.scrollTo({ y, animated: true });
   }
 
+  // Selecting "Others" requires its free-text — block Continue and flag the empty box.
+  const allergensOtherMissing = answers.allergens.includes('others') && !answers.allergensOther.trim();
+  const medicalOtherMissing = answers.medicalConditions.includes('others') && !answers.medicalConditionsOther.trim();
+  const [attemptedContinue, setAttemptedContinue] = useState(false);
+
   function handleContinue() {
+    if (allergensOtherMissing || medicalOtherMissing) {
+      setAttemptedContinue(true);
+      Keyboard.dismiss();
+      scrollRef.current?.scrollToEnd({ animated: true });
+      return;
+    }
     router.push('/onboarding/step-5');
   }
 
@@ -102,6 +113,7 @@ export default function OnboardingStep4() {
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}>
         <Animated.View entering={FadeIn.duration(400)}>
           <Text style={[styles.eyebrow, { color: t.colors.primary, fontFamily: t.fonts.bodySemiBold }]}>
@@ -127,6 +139,9 @@ export default function OnboardingStep4() {
               onChangeText={(v) => setAnswers({ allergensOther: v })}
               placeholder="Tell us what you're allergic to"
               onLayout={(e) => onOtherLayout('allergens', e)}
+              onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
+              error={attemptedContinue && allergensOtherMissing}
+              errorText="Please tell us, or unselect “Others”."
             />
           ) : null}
 
@@ -143,6 +158,9 @@ export default function OnboardingStep4() {
               onChangeText={(v) => setAnswers({ medicalConditionsOther: v })}
               placeholder="Tell us about your condition"
               onLayout={(e) => onOtherLayout('medicalConditions', e)}
+              onFocus={() => scrollRef.current?.scrollToEnd({ animated: true })}
+              error={attemptedContinue && medicalOtherMissing}
+              errorText="Please tell us, or unselect “Others”."
             />
           ) : null}
         </Animated.View>
@@ -161,10 +179,11 @@ export default function OnboardingStep4() {
   );
 }
 
-/** Free-text box revealed by an "Others" chip. */
-function OtherInput({ value, onChangeText, placeholder, onLayout }: {
+/** Free-text box revealed by an "Others" chip. Required once "Others" is on. */
+function OtherInput({ value, onChangeText, placeholder, onLayout, onFocus, error, errorText }: {
   value: string; onChangeText: (v: string) => void; placeholder: string;
-  onLayout?: (e: LayoutChangeEvent) => void;
+  onLayout?: (e: LayoutChangeEvent) => void; onFocus?: () => void;
+  error?: boolean; errorText?: string;
 }) {
   const t = useTheme();
   return (
@@ -172,11 +191,15 @@ function OtherInput({ value, onChangeText, placeholder, onLayout }: {
       <TextInput
         value={value}
         onChangeText={onChangeText}
+        onFocus={onFocus}
         placeholder={placeholder}
         placeholderTextColor={t.colors.textSecondary}
         multiline
-        style={[styles.otherInput, { backgroundColor: t.colors.surface, borderColor: t.colors.border, color: t.colors.text, fontFamily: t.fonts.body }]}
+        style={[styles.otherInput, { backgroundColor: t.colors.surface, borderColor: error ? t.colors.primary : t.colors.border, color: t.colors.text, fontFamily: t.fonts.body }]}
       />
+      {error && errorText ? (
+        <Text style={[styles.errorText, { color: t.colors.primary, fontFamily: t.fonts.bodyMedium }]}>{errorText}</Text>
+      ) : null}
     </Animated.View>
   );
 }
@@ -196,6 +219,7 @@ const styles = StyleSheet.create({
     minHeight: 52, borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14,
     fontSize: 16, marginTop: 4,
   },
+  errorText: { fontSize: 13, lineHeight: 18, marginTop: 6 },
 
   footer: { paddingTop: 8 },
   button: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },

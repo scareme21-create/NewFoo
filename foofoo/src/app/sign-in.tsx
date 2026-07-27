@@ -12,7 +12,7 @@
  */
 import { useState } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable,
+  ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable,
   StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -69,6 +69,7 @@ export default function SignIn() {
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: t.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Pressable style={styles.flex} onPress={() => Keyboard.dismiss()} accessible={false}>
       <Animated.View entering={FadeIn.duration(500)} style={styles.content}>
         <View style={[styles.toggle, { backgroundColor: t.colors.surfaceMuted, borderColor: t.colors.border }]}>
           {(['signin', 'signup'] as Mode[]).map((m) => {
@@ -124,12 +125,14 @@ export default function SignIn() {
           )}
         </Pressable>
       </Animated.View>
+      </Pressable>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 },
+  flex: { flex: 1, justifyContent: 'center' }, // dismiss-on-tap layer; keeps content centred
   content: { alignSelf: 'stretch' },
   toggle: { flexDirection: 'row', borderRadius: 28, borderWidth: 1, padding: 4, marginBottom: 28 },
   toggleItem: { flex: 1, height: 44, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
