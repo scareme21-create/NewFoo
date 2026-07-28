@@ -52,6 +52,7 @@ async def lifespan(app: FastAPI):
     state.catalogue = load_catalogue(dsn) if dsn else load_catalogue()
     if not state.catalogue:
         raise GharConfigError("dish catalogue is empty at startup", code="CFG002")
+    state.dishes_by_name = {d.name: d for d in state.catalogue.values()}  # for Plate metadata lookup
     v = dict(state.config["_stamp"])
     cfgver = v.get("base_weights")
     state.versions = {"spine": "v1.0", "kb": "v0.2", "config": str(cfgver)}
@@ -172,13 +173,7 @@ async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(cu
         except Exception as e:
             warnings.append(f"logging skipped: {e}")
 
-    # Attach catalogue dish ids (same REF maps db.log_pull_and_plates uses) so the client can
-    # reference dishes in /v1/feedback (names alone aren't enough for hero_dish_id / select).
-    out = [Plate(rank=p["rank"], plate_type=p["plate_type"], heroes=p["heroes"],
-                 hero_dish_ids=[db.REF["dish_name_to_id"].get(n) for n in p["heroes"]],
-                 support_carb=p["support_carb"],
-                 support_carb_dish_id=(db.REF["carb_name_to_id"].get(p["support_carb"]) if p.get("support_carb") else None),
-                 plate_score=p["plate_score"], why=p["why"], explain=_explain_of(p)) for p in plates]
+    out = [_plate_of(p) for p in plates]
     return RecommendResponse(pull_id=pull_id, config_stamp=state.config_stamp,
                              theta=_theta_stamp(th), plates=out, warnings=warnings)
 
@@ -210,6 +205,33 @@ async def analytics(req: AnalyticsRequest, uid: str | None = Depends(current_use
     eid = db.log_analytics_event(app_user_id, req.event_type, occurred, screen=req.screen,
                                  dish_id=req.dish_id, properties=req.properties, session_id=req.session_id)
     return AnalyticsResponse(event_id=eid)
+
+def _tags_of(d):
+    """Display hashtags from a dish's cuisine / category / diet (snake_case → Title Case)."""
+    raw = []
+    if getattr(d, "cuisine_group", None): raw.append(d.cuisine_group)
+    for c in (getattr(d, "dish_category", "") or "").split(","):
+        if c.strip(): raw.append(c.strip())
+    if getattr(d, "diet", None): raw.append(d.diet)
+    return [t.replace("_", " ").title() for t in raw][:4]
+
+def _plate_of(p):
+    """Build the Plate response: engine names + score/why, plus catalogue dish ids (for
+    /v1/feedback) and the primary hero's display metadata (time/calories/difficulty/tags)."""
+    heroes = p["heroes"]
+    hero = state.dishes_by_name.get(heroes[0]) if heroes else None
+    carb = p.get("support_carb")
+    return Plate(
+        rank=p["rank"], plate_type=p["plate_type"], heroes=heroes,
+        hero_dish_ids=[db.REF["dish_name_to_id"].get(n) for n in heroes],
+        support_carb=carb,
+        support_carb_dish_id=(db.REF["carb_name_to_id"].get(carb) if carb else None),
+        total_mins=(hero.total_mins if hero else None),
+        calories=(hero.calories if hero else None),
+        difficulty=(hero.difficulty.title() if hero and hero.difficulty else None),
+        tags=(_tags_of(hero) if hero else []),
+        plate_score=p["plate_score"], why=p["why"], explain=_explain_of(p),
+    )
 
 def _explain_of(p):
     b = p.get("breakdown", {})

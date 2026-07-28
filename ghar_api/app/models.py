@@ -26,6 +26,10 @@ class Plate(BaseModel):
     hero_dish_ids: List[Optional[str]] = []   # parallel to heroes; catalogue dish ids (None if unmapped)
     support_carb: Optional[str]
     support_carb_dish_id: Optional[str] = None
+    total_mins: Optional[int] = None          # primary hero's prep time (minutes)
+    calories: Optional[int] = None            # primary hero's calories
+    difficulty: Optional[str] = None          # Easy | Medium | Hard
+    tags: List[str] = []                      # display hashtags (cuisine / category / diet)
     plate_score: float
     why: str
     explain: Dict[str, Any]
