@@ -134,7 +134,7 @@ a collect-only flag; promote it to a column only if query patterns require it.
 
 ## D-009 — Dish images: backend surfaces the Cloudinary public_id, the client builds the URL
 
-**Date:** 2026-07-28 · **Area:** recommend → Plan display, images · **Status:** wired, awaiting cloud name
+**Date:** 2026-07-28 · **Area:** recommend → Plan display, images · **Status:** LIVE (cloud name `dylo8xspn`)
 
 Each `/v1/recommend` Plate now carries `image_public_id` — the primary hero's Cloudinary hero
 public_id (e.g. `ghar/dishes/butter-chicken/hero`). It is loaded once at startup into
@@ -151,9 +151,14 @@ rather than one fixed URL — better on mobile bandwidth. The backend stays disp
 `media_asset` row or the DB is absent (dev/inline mode); the client returns `null` and shows the
 existing muted placeholder tile. Likes/swaps never depend on the image.
 
-**Pending founder input (the one blocker):** `media_asset.url` is null for all 810 dishes and no
-Cloudinary **cloud name** exists in the repo. Images stay off (plain tiles) until the founder
-(1) sets `CLOUDINARY_CLOUD_NAME` in `foofoo/src/config.ts`, and (2) confirms the hero images are
-actually uploaded to Cloudinary at `ghar/dishes/<image_folder>/hero`. No code change is needed
-once the cloud name is set — images light up automatically. Final Dish (onboarding) images remain
-deferred: that grid still uses placeholder dishes, so it has no real public_ids to render yet.
+**Data reconciliation (done 2026-07-28):** the seed only wrote a *naming convention*
+`ghar/dishes/<slug>/hero` into media_asset — it never uploaded images or recorded real
+public_ids. The actual uploads use `<snake_case_name>_hero_<NN>_<random>` (root, no folder;
+the `_random` suffix is unguessable). `scripts/reconcile_dish_images.py` lists the real images
+via the Cloudinary Admin API, matches them to dishes by normalized name, and backfills
+`media_asset.cloudinary_public_id` + `url`. Result: **810/810 dishes matched** (5 via an explicit
+alias map for spelling/punctuation variants; `Hyderabadi Biryani (Veg) → veg_biryani` is a
+best-guess — override in the script + re-run if wrong). `CLOUDINARY_CLOUD_NAME` is set to
+`dylo8xspn`; a sample delivery URL with the app's transforms returns HTTP 200. Images are live on
+the Plan page. Final Dish (onboarding) images remain deferred: that grid still uses placeholder
+dishes, so it has no real public_ids to render yet.

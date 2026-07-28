@@ -35,6 +35,9 @@ component, State = context, Data = reference/util.) No change dates — git owns
 | `config.ts` | Data | `API_BASE_URL` for the FastAPI meal API + `CLOUDINARY_CLOUD_NAME` (dish images; blank = off) |
 | `lib/images.ts` | Data | `dishImageUrl(publicId, size)` — builds a sized Cloudinary URL from a Plate's `image_public_id`; null when unavailable (D-009) |
 
+**Ops scripts:** `scripts/reconcile_dish_images.py` — backfill media_asset with real Cloudinary
+hero public_ids (idempotent; Admin API; see D-009).
+
 **Backend touchpoints (not modified by the frontend build):**
 `ghar_api/app/onboarding.py` (payload→engine mapping), `db.py`
 (`resolve_allergen_ids`, profile upsert), `ghar_re/reference.py` (`STATE_ZONE`),
