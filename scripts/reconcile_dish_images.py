@@ -33,6 +33,14 @@ import os, re, sys, json, base64
 import psycopg2
 import httpx  # in .venv; bundles certifi (framework python lacks CA certs)
 
+# Load the gitignored settings file so creds don't have to be exported by hand.
+# Run from Code/:  .venv/bin/python scripts/reconcile_dish_images.py [--apply]
+try:
+    from dotenv import load_dotenv
+    load_dotenv("ghar_settings.txt")
+except Exception:
+    pass
+
 CLOUD = os.environ["CLOUDINARY_CLOUD_NAME"]
 KEY = os.environ["CLOUDINARY_API_KEY"]
 SECRET = os.environ["CLOUDINARY_API_SECRET"]
