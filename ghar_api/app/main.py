@@ -171,9 +171,13 @@ async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(cu
         except Exception as e:
             warnings.append(f"logging skipped: {e}")
 
+    # Attach catalogue dish ids (same REF maps db.log_pull_and_plates uses) so the client can
+    # reference dishes in /v1/feedback (names alone aren't enough for hero_dish_id / select).
     out = [Plate(rank=p["rank"], plate_type=p["plate_type"], heroes=p["heroes"],
-                 support_carb=p["support_carb"], plate_score=p["plate_score"],
-                 why=p["why"], explain=_explain_of(p)) for p in plates]
+                 hero_dish_ids=[db.REF["dish_name_to_id"].get(n) for n in p["heroes"]],
+                 support_carb=p["support_carb"],
+                 support_carb_dish_id=(db.REF["carb_name_to_id"].get(p["support_carb"]) if p.get("support_carb") else None),
+                 plate_score=p["plate_score"], why=p["why"], explain=_explain_of(p)) for p in plates]
     return RecommendResponse(pull_id=pull_id, config_stamp=state.config_stamp,
                              theta=_theta_stamp(th), plates=out, warnings=warnings)
 

@@ -23,7 +23,9 @@ class Plate(BaseModel):
     rank: int
     plate_type: str
     heroes: List[str]
+    hero_dish_ids: List[Optional[str]] = []   # parallel to heroes; catalogue dish ids (None if unmapped)
     support_carb: Optional[str]
+    support_carb_dish_id: Optional[str] = None
     plate_score: float
     why: str
     explain: Dict[str, Any]
