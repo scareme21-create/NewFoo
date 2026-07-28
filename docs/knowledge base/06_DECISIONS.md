@@ -116,3 +116,18 @@ intro to point at it. If Style 2 stays unused through launch prep, revisit wheth
 
 Open follow-up: the grid's like-signal still needs reconciling with the frozen CSC
 calibration (planted positives/negatives) during backend integration — tracked separately.
+
+## D-008 — `wants_discovery` persists in `user_profile.onboarding_raw` (no dedicated column)
+
+**Date:** 2026-07-28 · **Area:** onboarding persistence, discovery (v2) · **Status:** verified
+
+The onboarding "To discover" option sets a collect-only `wants_discovery: true` in the
+profile (`toProfilePayload`). It needs no new column or endpoint change: `OnboardingRequest.
+profile` is `Dict[str,Any]`, `normalize_onboarding` starts from `dict(payload)` (never drops
+it), and `upsert_user_and_profile` stores the whole normalized dict as `onboarding_raw`
+(jsonb). Verified end-to-end (`onboarding_raw->'wants_discovery' == true` after submit).
+
+**For the future consumer (v2 post-gate discovery trigger):** read it from
+`user_profile.onboarding_raw->>'wants_discovery'`. It is engine-inert in v1 (v1 discovery is
+gated — assemble-7 `disc_cap` floors to 0). A dedicated column is deliberately NOT added for
+a collect-only flag; promote it to a column only if query patterns require it.
