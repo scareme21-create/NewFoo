@@ -12,12 +12,16 @@
  *
  * Reached via the intro/"curating" screen (final-dish-intro), not Screen 5 directly.
  *
- * DEFERRED to the integration pass (needs the local API):
- *   - the REAL per-slot dishes (engine-chosen) replace these PLACEHOLDERS.
- *   - POSTing the likes to /v1/feedback (calibration/seed events).
+ * DISHES: real, profile-fit dishes come from /v1/recommend (one call per slot, inline
+ * profile since onboarding isn't persisted yet), so the grid shows real names + Cloudinary
+ * images. If the API is unreachable the placeholder grid below is kept, so the screen never
+ * renders empty. INTERIM (PKB D-009 / calibration note): this is a VISUAL pass only — the
+ * likes are NOT yet posted. Real cold-start calibration (the frozen 3-expected-positive /
+ * 2-planted-negative design with cell_role, DB Phase 2) is its own RFC and is v1-inert.
  */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -26,14 +30,17 @@ import { useTheme } from '@/theme';
 import { supabase } from '@/lib/supabase';
 import { useOnboarding } from '@/onboarding/OnboardingContext';
 import { toProfilePayload } from '@/onboarding/toProfile';
-import { submitOnboarding } from '@/lib/gharApi';
+import { getRecommendation, submitOnboarding } from '@/lib/gharApi';
+import { dishImageUrl } from '@/lib/images';
 
-type Dish = { id: string; name: string };
+type Dish = { id: string; name: string; imagePublicId?: string };
 type Slot = { slot: string; dishes: Dish[] };
 
-// PLACEHOLDER dishes — the real per-slot set (engine-chosen from the user's profile) is
-// wired in the integration pass. Names are stand-ins so the grid can be built now.
-const SLOTS: Slot[] = [
+const SLOT_LABELS = ['Breakfast', 'Lunch', 'Dinner'] as const;
+
+// Fallback dishes — shown only if /v1/recommend can't be reached (offline / API down), so
+// the grid never renders empty. Real dishes replace these on load. No images (muted tiles).
+const PLACEHOLDER_SLOTS: Slot[] = [
   {
     slot: 'Breakfast',
     dishes: [
@@ -65,6 +72,38 @@ export default function FinalDishSelection() {
   const { answers } = useOnboarding();
   // Multi-like set. At least one per slot is required to finish (min 3, max 15).
   const [liked, setLiked] = useState<string[]>([]);
+  // Real dishes from the engine; starts as the placeholder grid and swaps in on load.
+  const [slots, setSlots] = useState<Slot[]>(PLACEHOLDER_SLOTS);
+
+  // Load real per-slot dishes: one /v1/recommend per slot, inline profile (the onboarding
+  // answers aren't persisted until Finish). Only swap in the live grid if EVERY slot returns
+  // dishes — otherwise keep the placeholders so the screen never renders empty (api.ts degrades).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const date = new Date().toISOString().slice(0, 10);
+      const profile = toProfilePayload(answers);
+      const results = await Promise.all(
+        SLOT_LABELS.map((s) => getRecommendation(null, { slot: s.toLowerCase(), date }, ROWS, profile)),
+      );
+      if (cancelled) return;
+      if (!results.every((r) => r.ok && r.data.plates.length > 0)) return; // keep placeholders
+      setSlots(
+        SLOT_LABELS.map((label, i) => {
+          const r = results[i];
+          // Each plate's primary hero is one likeable dish. Cell-unique id (slot+row) — the
+          // same dish can recur across slots, and we don't post ids in this interim pass.
+          const dishes = (r.ok ? r.data.plates : []).slice(0, ROWS).map((p, row) => ({
+            id: `${label}-${row}-${p.hero_dish_ids[0] ?? p.heroes[0]}`,
+            name: p.heroes[0],
+            imagePublicId: p.image_public_id ?? undefined,
+          }));
+          return { slot: label, dishes };
+        }),
+      );
+    })();
+    return () => { cancelled = true; };
+  }, [answers]);
 
   function toggle(id: string) {
     setLiked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
@@ -72,8 +111,8 @@ export default function FinalDishSelection() {
 
   // Each meal must have at least one pick before the user can finish.
   const canFinish = useMemo(
-    () => SLOTS.every((s) => s.dishes.some((d) => liked.includes(d.id))),
-    [liked],
+    () => slots.every((s) => s.dishes.length > 0 && s.dishes.some((d) => liked.includes(d.id))),
+    [liked, slots],
   );
 
   async function finish() {
@@ -111,7 +150,7 @@ export default function FinalDishSelection() {
 
       {/* Slot headers, aligned to the 3 columns. */}
       <View style={styles.headerRow}>
-        {SLOTS.map((s) => (
+        {slots.map((s) => (
           <View key={s.slot} style={[styles.slotPill, { backgroundColor: t.colors.heading }]}>
             <Text style={[styles.slotPillText, { color: t.colors.background, fontFamily: t.fonts.bodySemiBold }]}>
               {s.slot}
@@ -124,8 +163,10 @@ export default function FinalDishSelection() {
       <View style={styles.grid}>
         {Array.from({ length: ROWS }).map((_, row) => (
           <View key={row} style={styles.gridRow}>
-            {SLOTS.map((s) => {
+            {slots.map((s) => {
               const d = s.dishes[row];
+              // Empty spacer keeps the 3-column alignment if a slot returned < ROWS dishes.
+              if (!d) return <View key={`${s.slot}-${row}`} style={styles.cardWrap} />;
               return (
                 <DishCard key={d.id} dish={d} liked={liked.includes(d.id)} onToggle={() => toggle(d.id)} />
               );
@@ -155,10 +196,11 @@ export default function FinalDishSelection() {
   );
 }
 
-/** A tap-to-like grid card: placeholder image tile + name + a heart badge. Liked = filled
- *  heart + near-black frame (theme `selected`). Images arrive with Cloudinary. */
+/** A tap-to-like grid card: Cloudinary dish image (muted tile until it loads / if absent) +
+ *  name + a heart badge. Liked = filled heart + near-black frame (theme `selected`). */
 function DishCard({ dish, liked, onToggle }: { dish: Dish; liked: boolean; onToggle: () => void }) {
   const t = useTheme();
+  const uri = dishImageUrl(dish.imagePublicId, { width: 220, height: 220 });
   return (
     <Pressable onPress={onToggle} style={({ pressed }) => [styles.cardWrap, { opacity: pressed ? 0.9 : 1 }]}>
       <View
@@ -167,7 +209,8 @@ function DishCard({ dish, liked, onToggle }: { dish: Dish; liked: boolean; onTog
           borderColor: liked ? t.colors.selected : 'transparent',
           borderWidth: liked ? 2 : 0,
         }]}>
-        <View style={[styles.image, { backgroundColor: t.colors.surfaceMuted }]}>
+        <View style={[styles.image, { backgroundColor: t.colors.surfaceMuted, overflow: 'hidden' }]}>
+          {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null}
           <View style={[styles.heart, { backgroundColor: liked ? t.colors.check : t.colors.surface }]}>
             <Text style={{ color: liked ? t.colors.onSelected : t.colors.textSecondary, fontSize: 12, lineHeight: 16 }}>
               {liked ? '♥' : '♡'}

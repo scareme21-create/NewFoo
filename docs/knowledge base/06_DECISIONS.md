@@ -160,5 +160,14 @@ via the Cloudinary Admin API, matches them to dishes by normalized name, and bac
 alias map for spelling/punctuation variants; `Hyderabadi Biryani (Veg) → veg_biryani` is a
 best-guess — override in the script + re-run if wrong). `CLOUDINARY_CLOUD_NAME` is set to
 `dylo8xspn`; a sample delivery URL with the app's transforms returns HTTP 200. Images are live on
-the Plan page. Final Dish (onboarding) images remain deferred: that grid still uses placeholder
-dishes, so it has no real public_ids to render yet.
+the Plan page.
+
+**Final Dish (onboarding) — interim visual pass:** the grid now loads real, profile-fit dishes +
+Cloudinary images from `/v1/recommend` (one call per slot, inline profile since onboarding isn't
+persisted until Finish; falls back to a placeholder grid if the API is unreachable). This is
+**visual only** — likes are NOT posted. The frozen cold-start *calibration* design (per slot: 3
+expected-positives + 2 planted-negatives with `cell_role`; `ghar_db_phase2_FINAL_v1.md:54`) is a
+separate RFC: its selection algorithm is unspecified ("engine design, invisible") and unbuilt, and
+calibration is deliberately **v1-inert** (spine `S_pref=0`; it seeds v2). So we do not fake
+calibration events from this screen. `getRecommendation` gained an optional inline-`profile` arg
+for this pre-persistence call.

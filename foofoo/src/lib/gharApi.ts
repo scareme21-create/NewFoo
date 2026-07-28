@@ -51,12 +51,16 @@ export type RecommendResponse = {
   plates: Plate[];
   warnings: string[];
 };
+// `profile` lets a caller pass the onboarding answers inline (the dev path) to get dishes
+// BEFORE the profile is persisted — used by the Final Dish grid, which runs mid-onboarding.
+// When omitted it's dropped from the body, so the server uses the stored-profile (user_id) path.
 export function getRecommendation(
   userId: string | null,
   context: RecommendContext,
   k = 7,
+  profile?: Record<string, unknown> | null,
 ): Promise<ApiResult<RecommendResponse>> {
-  return postJson<RecommendResponse>('/v1/recommend', { user_id: userId, context, k });
+  return postJson<RecommendResponse>('/v1/recommend', { user_id: userId, context, k, profile });
 }
 
 // POST /v1/feedback — behavioural signals. event_source: calibration|selection|adhoc_filter|cooked.
