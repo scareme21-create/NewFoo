@@ -20,7 +20,8 @@ from .state import state
 from .auth import current_user
 from . import db
 from .models import (RecommendRequest, RecommendResponse, Plate, ThetaStamp,
-                     OnboardingRequest, OnboardingResponse, FeedbackRequest, FeedbackResponse)
+                     OnboardingRequest, OnboardingResponse, FeedbackRequest, FeedbackResponse,
+                     AnalyticsRequest, AnalyticsResponse)
 from ghar_re import profile as prof
 from .onboarding import normalize_onboarding
 
@@ -198,6 +199,17 @@ async def feedback(req: FeedbackRequest, uid: str | None = Depends(current_user)
                     s.get("plate_type"), s.get("hero_dish_id"), s.get("pair_dish_id"),
                     s.get("support_carb_dish_id"), s.get("state", "selected"), req.source_plate_id)
     return FeedbackResponse(signal_id=sig, meal_plan_entry_id=mpe_id)
+
+@app.post("/v1/analytics", response_model=AnalyticsResponse)
+async def analytics(req: AnalyticsRequest, uid: str | None = Depends(current_user)):
+    # Raw UX telemetry (analytics_event) — engine-inert in v1, kept apart from signal_event.
+    if not settings.SUPABASE_DB_URL:
+        raise HTTPException(503, "analytics requires a database connection")
+    app_user_id = uid or req.user_id
+    occurred = datetime.now(timezone.utc)
+    eid = db.log_analytics_event(app_user_id, req.event_type, occurred, screen=req.screen,
+                                 dish_id=req.dish_id, properties=req.properties, session_id=req.session_id)
+    return AnalyticsResponse(event_id=eid)
 
 def _explain_of(p):
     b = p.get("breakdown", {})

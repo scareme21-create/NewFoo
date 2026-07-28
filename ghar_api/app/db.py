@@ -191,6 +191,18 @@ def log_signal(app_user_id, event_source, occurred_at, dish_id=None, source_plat
               meal_slot_id, plan_date, strength, Json(payload or {})))
         return str(cur.fetchone()[0])
 
+def log_analytics_event(app_user_id, event_type, occurred_at, screen=None, dish_id=None,
+                        properties=None, session_id=None):
+    """Append a raw UX telemetry row (analytics_event). Separate family from signal_event —
+    the engine does NOT consume this in v1 (collected for v2)."""
+    with conn() as c, c.cursor() as cur:
+        cur.execute("""
+          insert into analytics_event
+            (app_user_id, event_type, occurred_at, screen, dish_id, properties, session_id)
+          values (%s,%s,%s,%s,%s,%s,%s) returning id
+        """, (app_user_id, event_type, occurred_at, screen, dish_id, Json(properties or {}), session_id))
+        return str(cur.fetchone()[0])
+
 def upsert_meal_plan_entry(app_user_id, plan_date, slot_slug, plate_type, hero_id, pair_id, carb_id,
                            state, source_plate_id):
     slot_id = REF["meal_slot"].get(slot_slug)

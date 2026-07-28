@@ -66,3 +66,16 @@ class FeedbackRequest(BaseModel):
 class FeedbackResponse(BaseModel):
     signal_id: str
     meal_plan_entry_id: Optional[str] = None
+
+class AnalyticsRequest(BaseModel):
+    # Raw UX telemetry (analytics_event) — engine-INERT in v1, collected for v2. Kept apart
+    # from signal_event (the trusted family). v1 uses event_type='like' (dislike stays dormant).
+    user_id: str
+    event_type: str                        # like | dislike | swipe | dwell | ... (v1: like)
+    screen: Optional[str] = None
+    dish_id: Optional[str] = None
+    properties: Optional[Dict[str, Any]] = None
+    session_id: Optional[str] = None
+
+class AnalyticsResponse(BaseModel):
+    event_id: str
