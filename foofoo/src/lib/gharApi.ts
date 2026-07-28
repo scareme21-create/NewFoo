@@ -34,6 +34,10 @@ export type Plate = {
   hero_dish_ids: (string | null)[]; // parallel to heroes (catalogue dish ids); for feedback
   support_carb: string | null;
   support_carb_dish_id: string | null;
+  total_mins: number | null;        // primary hero prep time
+  calories: number | null;
+  difficulty: string | null;        // Easy | Medium | Hard
+  tags: string[];                   // display hashtags (cuisine / category / diet)
   plate_score: number;
   why: string;                      // explainability string
   explain: Record<string, unknown>;
