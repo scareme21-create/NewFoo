@@ -31,7 +31,9 @@ export type Plate = {
   rank: number;
   plate_type: string;               // 'pair' | 'single' | 'standalone'
   heroes: string[];                 // decision dish(es); the support carb is an editable staple
+  hero_dish_ids: (string | null)[]; // parallel to heroes (catalogue dish ids); for feedback
   support_carb: string | null;
+  support_carb_dish_id: string | null;
   plate_score: number;
   why: string;                      // explainability string
   explain: Record<string, unknown>;

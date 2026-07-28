@@ -30,7 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 import { supabase } from '@/lib/supabase';
-import { getRecommendation, type Plate } from '@/lib/gharApi';
+import { getRecommendation, sendFeedback, type Plate } from '@/lib/gharApi';
 
 type Dish = {
   id: string;
@@ -40,6 +40,11 @@ type Dish = {
   time: string;        // prep time, e.g. "30 min"
   cal: number;         // calories (shown only when the Cal toggle is on)
   complexity: string;  // "Easy" | "Medium" | "Involved"
+  // Engine ids (present only on live /v1/recommend data, not the sample day) — for feedback.
+  plateType?: string;
+  heroDishId?: string;
+  pairDishId?: string;
+  carbDishId?: string;
 };
 type SlotKey = 'Breakfast' | 'Lunch' | 'Dinner';
 type SlotPlan = { slot: SlotKey; main: Dish; options: Dish[] };
@@ -108,6 +113,10 @@ function plateToDish(p: Plate): Dish {
     time: '',
     cal: 0,
     complexity: '',
+    plateType: p.plate_type,
+    heroDishId: p.hero_dish_ids[0] ?? undefined,
+    pairDishId: p.hero_dish_ids[1] ?? undefined,
+    carbDishId: p.support_carb_dish_id ?? undefined,
   };
 }
 
@@ -133,6 +142,8 @@ export default function PlanPage() {
   const [liked, setLiked] = useState<string[]>([]);
   // True when the placeholder day is showing because /v1/recommend couldn't be reached.
   const [usingSample, setUsingSample] = useState(false);
+  // Signed-in user id (captured on load) — used to attribute feedback.
+  const [uid, setUid] = useState<string | null>(null);
 
   // Load the day from the engine: one /v1/recommend per slot. If any slot fails (offline /
   // API unreachable / no stored profile yet), keep the placeholder day and flag it.
@@ -140,10 +151,11 @@ export default function PlanPage() {
     let cancelled = false;
     (async () => {
       const { data } = await supabase.auth.getSession();
-      const uid = data.session?.user?.id ?? null;
+      const sessionUid = data.session?.user?.id ?? null;
+      if (!cancelled) setUid(sessionUid);
       const date = new Date().toISOString().slice(0, 10);
       const results = await Promise.all(
-        SLOT_KEYS.map((s) => getRecommendation(uid, { slot: s.toLowerCase(), date, modes: [] })),
+        SLOT_KEYS.map((s) => getRecommendation(sessionUid, { slot: s.toLowerCase(), date, modes: [] })),
       );
       if (cancelled) return;
       const next = {} as Record<SlotKey, { main: Dish; options: Dish[] }>;
@@ -174,16 +186,32 @@ export default function PlanPage() {
     });
   }
   function swapMain(slot: SlotKey, index: number) {
-    // WIRE: POST /v1/feedback (selection) -> upsert meal_plan_entry. Keep options open.
     // Positional swap: picked option becomes the main; the old main takes the picked
     // option's exact slot in the options list (rather than jumping to the front).
+    const picked = plan[slot].options[index];
     setPlan((cur) => {
       const { main, options } = cur[slot];
-      const picked = options[index];
       const newOptions = options.slice();
       newOptions[index] = main;
       return { ...cur, [slot]: { main: picked, options: newOptions } };
     });
+    // Record the choice as a selection -> meal_plan_entry (best-effort; only on live data,
+    // where we have real dish ids — the sample day has none). Degrades if unreachable.
+    if (uid && picked.heroDishId) {
+      void sendFeedback({
+        user_id: uid,
+        event_source: 'selection',
+        slot: slot.toLowerCase(),
+        plan_date: new Date().toISOString().slice(0, 10),
+        select: {
+          plate_type: picked.plateType,
+          hero_dish_id: picked.heroDishId,
+          pair_dish_id: picked.pairDishId,
+          support_carb_dish_id: picked.carbDishId,
+          state: 'selected',
+        },
+      }).then((r) => { if (!r.ok) console.warn('[feedback:selection]', r.error.code); });
+    }
   }
   function toggleLike(id: string) {
     // WIRE: POST /v1/feedback (adhoc like/dislike signal).
