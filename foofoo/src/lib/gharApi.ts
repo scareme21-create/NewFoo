@@ -81,3 +81,20 @@ export type FeedbackResponse = { signal_id: string; meal_plan_entry_id?: string 
 export function sendFeedback(req: FeedbackRequest): Promise<ApiResult<FeedbackResponse>> {
   return postJson<FeedbackResponse>('/v1/feedback', req);
 }
+
+// POST /v1/analytics — raw UX telemetry (analytics_event), engine-inert in v1. Kept separate
+// from sendFeedback (trusted signals). v1 uses event_type='like'; dislike stays dormant.
+export type AnalyticsResponse = { event_id: string };
+export function sendAnalytics(
+  userId: string,
+  eventType: string,
+  opts?: { screen?: string; dishId?: string; properties?: Record<string, unknown> },
+): Promise<ApiResult<AnalyticsResponse>> {
+  return postJson<AnalyticsResponse>('/v1/analytics', {
+    user_id: userId,
+    event_type: eventType,
+    screen: opts?.screen,
+    dish_id: opts?.dishId,
+    properties: opts?.properties,
+  });
+}

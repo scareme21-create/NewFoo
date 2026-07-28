@@ -30,7 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 import { supabase } from '@/lib/supabase';
-import { getRecommendation, sendFeedback, type Plate } from '@/lib/gharApi';
+import { getRecommendation, sendFeedback, sendAnalytics, type Plate } from '@/lib/gharApi';
 
 type Dish = {
   id: string;
@@ -213,9 +213,15 @@ export default function PlanPage() {
       }).then((r) => { if (!r.ok) console.warn('[feedback:selection]', r.error.code); });
     }
   }
-  function toggleLike(id: string) {
-    // WIRE: POST /v1/feedback (adhoc like/dislike signal).
+  function toggleLike(id: string, heroDishId?: string) {
+    const willLike = !liked.includes(id);
     setLiked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+    // Telemetry: log a 'like' when liking a live dish (analytics_event; engine-inert in v1,
+    // collected for v2). Dislike stays dormant. Best-effort; only on live data with an id.
+    if (willLike && uid && heroDishId) {
+      void sendAnalytics(uid, 'like', { screen: 'plan', dishId: heroDishId })
+        .then((r) => { if (!r.ok) console.warn('[analytics:like]', r.error.code); });
+    }
   }
 
   return (
@@ -367,7 +373,7 @@ export default function PlanPage() {
  *  row of square replacement options. */
 function MealCard({ slot, dish, options, showCal, expanded, liked, onToggleExpand, onLike, onPick }: {
   slot: SlotKey; dish: Dish; options: Dish[]; showCal: boolean; expanded: boolean; liked: string[];
-  onToggleExpand: () => void; onLike: (id: string) => void; onPick: (index: number) => void;
+  onToggleExpand: () => void; onLike: (id: string, heroDishId?: string) => void; onPick: (index: number) => void;
 }) {
   const t = useTheme();
   return (
@@ -383,7 +389,7 @@ function MealCard({ slot, dish, options, showCal, expanded, liked, onToggleExpan
               <Text numberOfLines={1} style={[styles.dishName, { color: t.colors.heading, fontFamily: t.fonts.headlineBold }]}>
                 {dish.name}
               </Text>
-              <Pressable onPress={() => onLike(dish.id)} hitSlop={8}>
+              <Pressable onPress={() => onLike(dish.id, dish.heroDishId)} hitSlop={8}>
                 <Text style={{ color: liked.includes(dish.id) ? t.colors.primary : t.colors.textSecondary, fontSize: 20 }}>
                   {liked.includes(dish.id) ? '♥' : '♡'}
                 </Text>
@@ -419,7 +425,7 @@ function MealCard({ slot, dish, options, showCal, expanded, liked, onToggleExpan
                 onPress={() => onPick(i)}
                 style={[styles.optionCard, { backgroundColor: t.colors.surface, borderColor: t.colors.border, borderWidth: 1 }]}>
                 <View style={[styles.optionImage, { backgroundColor: t.colors.surfaceMuted }]}>
-                  <Pressable onPress={() => onLike(o.id)} hitSlop={6} style={styles.optionHeart}>
+                  <Pressable onPress={() => onLike(o.id, o.heroDishId)} hitSlop={6} style={styles.optionHeart}>
                     <Text style={{ color: liked.includes(o.id) ? t.colors.primary : t.colors.textSecondary, fontSize: 14 }}>
                       {liked.includes(o.id) ? '♥' : '♡'}
                     </Text>
