@@ -25,8 +25,8 @@ export function submitOnboarding(
 }
 
 // POST /v1/recommend — ranked plates for ONE meal slot (call once per slot for a day).
-// NOTE: Plate has no time/calories/complexity/hashtags yet — the Plan degrades those fields
-// until the backend surfaces dish metadata (catalogue + dish_macro) on this response.
+// Plate now carries the primary hero's display metadata (time/calories/difficulty/tags) plus
+// its Cloudinary image public_id; each degrades to empty/null when unavailable.
 export type Plate = {
   rank: number;
   plate_type: string;               // 'pair' | 'single' | 'standalone'
@@ -38,6 +38,7 @@ export type Plate = {
   calories: number | null;
   difficulty: string | null;        // Easy | Medium | Hard
   tags: string[];                   // display hashtags (cuisine / category / diet)
+  image_public_id: string | null;   // primary hero's Cloudinary public_id (null if unseeded)
   plate_score: number;
   why: string;                      // explainability string
   explain: Record<string, unknown>;

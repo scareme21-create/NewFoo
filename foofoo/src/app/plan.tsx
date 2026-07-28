@@ -25,12 +25,14 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 import { supabase } from '@/lib/supabase';
 import { getRecommendation, sendFeedback, sendAnalytics, type Plate } from '@/lib/gharApi';
+import { dishImageUrl } from '@/lib/images';
 
 type Dish = {
   id: string;
@@ -40,6 +42,7 @@ type Dish = {
   time: string;        // prep time, e.g. "30 min"
   cal: number;         // calories (shown only when the Cal toggle is on)
   complexity: string;  // "Easy" | "Medium" | "Involved"
+  imagePublicId?: string;  // Cloudinary hero public_id (live data only); undefined → placeholder tile
   // Engine ids (present only on live /v1/recommend data, not the sample day) — for feedback.
   plateType?: string;
   heroDishId?: string;
@@ -113,6 +116,7 @@ function plateToDish(p: Plate): Dish {
     time: p.total_mins ? `${p.total_mins} min` : '',
     cal: p.calories ?? 0,
     complexity: p.difficulty ?? '',
+    imagePublicId: p.image_public_id ?? undefined,
     plateType: p.plate_type,
     heroDishId: p.hero_dish_ids[0] ?? undefined,
     pairDishId: p.hero_dish_ids[1] ?? undefined,
@@ -383,7 +387,12 @@ function MealCard({ slot, dish, options, showCal, expanded, liked, onToggleExpan
       </Text>
       <View style={[styles.card, { backgroundColor: t.colors.surface, borderColor: t.colors.border }]}>
         <View style={styles.cardTop}>
-          <View style={[styles.cardImage, { backgroundColor: t.colors.surfaceMuted }]} />
+          {(() => {
+            const uri = dishImageUrl(dish.imagePublicId, { width: 84, height: 84 });
+            return uri
+              ? <Image source={{ uri }} style={[styles.cardImage, { backgroundColor: t.colors.surfaceMuted }]} contentFit="cover" transition={200} />
+              : <View style={[styles.cardImage, { backgroundColor: t.colors.surfaceMuted }]} />;
+          })()}
           <View style={styles.cardBody}>
             <View style={styles.cardTitleRow}>
               <Text numberOfLines={1} style={[styles.dishName, { color: t.colors.heading, fontFamily: t.fonts.headlineBold }]}>
@@ -424,7 +433,11 @@ function MealCard({ slot, dish, options, showCal, expanded, liked, onToggleExpan
                 key={o.id}
                 onPress={() => onPick(i)}
                 style={[styles.optionCard, { backgroundColor: t.colors.surface, borderColor: t.colors.border, borderWidth: 1 }]}>
-                <View style={[styles.optionImage, { backgroundColor: t.colors.surfaceMuted }]}>
+                <View style={[styles.optionImage, { backgroundColor: t.colors.surfaceMuted, overflow: 'hidden' }]}>
+                  {(() => {
+                    const uri = dishImageUrl(o.imagePublicId, { width: 112, height: 84 });
+                    return uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} /> : null;
+                  })()}
                   <Pressable onPress={() => onLike(o.id, o.heroDishId)} hitSlop={6} style={styles.optionHeart}>
                     <Text style={{ color: liked.includes(o.id) ? t.colors.primary : t.colors.textSecondary, fontSize: 14 }}>
                       {liked.includes(o.id) ? '♥' : '♡'}

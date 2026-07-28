@@ -131,3 +131,29 @@ it), and `upsert_user_and_profile` stores the whole normalized dict as `onboardi
 `user_profile.onboarding_raw->>'wants_discovery'`. It is engine-inert in v1 (v1 discovery is
 gated — assemble-7 `disc_cap` floors to 0). A dedicated column is deliberately NOT added for
 a collect-only flag; promote it to a column only if query patterns require it.
+
+## D-009 — Dish images: backend surfaces the Cloudinary public_id, the client builds the URL
+
+**Date:** 2026-07-28 · **Area:** recommend → Plan display, images · **Status:** wired, awaiting cloud name
+
+Each `/v1/recommend` Plate now carries `image_public_id` — the primary hero's Cloudinary hero
+public_id (e.g. `ghar/dishes/butter-chicken/hero`). It is loaded once at startup into
+`db.REF["dish_image"]` (dish id → public_id) from the `media_asset` table (`owner_type='dish'`,
+`kind='hero'`), so the **frozen** `ghar_re/` engine and its `Dish` model are untouched — this
+stays entirely in the API layer, matching the rest of the client↔engine wiring.
+
+**Why public_id, not a full URL:** the client (`lib/images.ts::dishImageUrl`) builds the
+delivery URL with per-tile transforms (`c_fill,g_auto,f_auto,q_auto,dpr_2` + width/height), so
+the Plan card (84×84) and the option cards request appropriately sized, format-optimised images
+rather than one fixed URL — better on mobile bandwidth. The backend stays display-agnostic.
+
+**Fail-soft (an image is never load-bearing):** `image_public_id` is `None` when a dish has no
+`media_asset` row or the DB is absent (dev/inline mode); the client returns `null` and shows the
+existing muted placeholder tile. Likes/swaps never depend on the image.
+
+**Pending founder input (the one blocker):** `media_asset.url` is null for all 810 dishes and no
+Cloudinary **cloud name** exists in the repo. Images stay off (plain tiles) until the founder
+(1) sets `CLOUDINARY_CLOUD_NAME` in `foofoo/src/config.ts`, and (2) confirms the hero images are
+actually uploaded to Cloudinary at `ghar/dishes/<image_folder>/hero`. No code change is needed
+once the cloud name is set — images light up automatically. Final Dish (onboarding) images remain
+deferred: that grid still uses placeholder dishes, so it has no real public_ids to render yet.

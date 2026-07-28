@@ -9,6 +9,11 @@
 // THE ONE LINE YOU EDIT WHEN YOU CHANGE NETWORKS:
 export const API_BASE_URL = "http://192.168.1.5:8080";
 
+// Your Cloudinary cloud name (find it at cloudinary.com → Dashboard → "Cloud name").
+// Leave it "" until the dish photos are uploaded — the app then shows plain tiles, no error.
+// Once set, dish photos appear automatically on the Plan page.
+export const CLOUDINARY_CLOUD_NAME = "";
+
 // ---- leave below as-is ----
 export const API = {
   onboarding: `${API_BASE_URL}/v1/onboarding`,

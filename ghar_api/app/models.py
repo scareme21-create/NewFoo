@@ -30,6 +30,7 @@ class Plate(BaseModel):
     calories: Optional[int] = None            # primary hero's calories
     difficulty: Optional[str] = None          # Easy | Medium | Hard
     tags: List[str] = []                      # display hashtags (cuisine / category / diet)
+    image_public_id: Optional[str] = None     # primary hero's Cloudinary public_id (None if unseeded)
     plate_score: float
     why: str
     explain: Dict[str, Any]

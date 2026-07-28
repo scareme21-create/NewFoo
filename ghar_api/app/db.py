@@ -17,7 +17,8 @@ def _is_transient_db(e: BaseException) -> bool:
     # Connection-level failures (pool hiccup, reset, connect timeout) are transient;
     # constraint violations / bad SQL are not (psycopg2.IntegrityError etc.). §6/§14.
     return isinstance(e, psycopg2.OperationalError)
-REF = {"meal_slot": {}, "allergen": {}, "dish_name_to_id": {}, "carb_name_to_id": {}}
+REF = {"meal_slot": {}, "allergen": {}, "dish_name_to_id": {}, "carb_name_to_id": {},
+       "dish_image": {}}  # dish id -> Cloudinary public_id (hero image); empty if unseeded
 
 def init_pool():
     global _pool
@@ -77,6 +78,14 @@ def load_reference(catalogue):
     for nm in ("Steamed Rice", "Phulka", "Roti", "Paratha", "Poori", "Rice"):
         if nm in REF["dish_name_to_id"]:
             REF["carb_name_to_id"][nm] = REF["dish_name_to_id"][nm]
+    # dish id -> Cloudinary hero public_id (media_asset). Display-only; a like/swap never
+    # depends on it, so absence just means the client shows a placeholder tile (§ soft-signal
+    # degrade — an image is never load-bearing). One hero per dish; lowest display_order wins.
+    with conn() as c, c.cursor() as cur:
+        cur.execute("""select owner_id, cloudinary_public_id from media_asset
+                       where owner_type='dish' and kind='hero'
+                       order by owner_id, display_order desc""")
+        REF["dish_image"] = {str(oid): pid for oid, pid in cur.fetchall()}
 
 def ensure_release(release_id, spine, kb, config):
     with conn() as c, c.cursor() as cur:

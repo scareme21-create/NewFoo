@@ -230,6 +230,7 @@ def _plate_of(p):
         calories=(hero.calories if hero else None),
         difficulty=(hero.difficulty.title() if hero and hero.difficulty else None),
         tags=(_tags_of(hero) if hero else []),
+        image_public_id=(db.REF["dish_image"].get(str(hero.id)) if hero else None),
         plate_score=p["plate_score"], why=p["why"], explain=_explain_of(p),
     )
 

@@ -32,7 +32,8 @@ component, State = context, Data = reference/util.) No change dates — git owns
 |---|---|---|
 | `theme/index.tsx` | UI-lib | Token registry + `useTheme()`/`useThemeControls()`; Ghar theme #1 |
 | `lib/supabase.ts` | Data | Supabase client (in-memory session for now) |
-| `config.ts` | Data | `API_BASE_URL` for the FastAPI meal API |
+| `config.ts` | Data | `API_BASE_URL` for the FastAPI meal API + `CLOUDINARY_CLOUD_NAME` (dish images; blank = off) |
+| `lib/images.ts` | Data | `dishImageUrl(publicId, size)` — builds a sized Cloudinary URL from a Plate's `image_public_id`; null when unavailable (D-009) |
 
 **Backend touchpoints (not modified by the frontend build):**
 `ghar_api/app/onboarding.py` (payload→engine mapping), `db.py`
