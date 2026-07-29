@@ -361,3 +361,28 @@ is a separate, founder-owned follow-up whenever that data is ready.
 **Verification:** `tsc --noEmit` clean; existing 11-test jest suite stayed green (no test coverage
 added for the new GPS path — no render-smoke-test harness exists yet for onboarding screens, a known
 gap already tracked in the onboarding backlog).
+
+## D-016 — City-tier reference dataset supplied (`config/city_tiers_v1.csv`)
+
+**Date:** 2026-07-29 · **Area:** `config/city_tiers_v1.csv` · **Status:** applied (data only)
+
+D-015 left `city_tier` unset because no city→tier1/tier2/tier3 classification list existed anywhere
+(spec, config, or code) — only the tier *weights* did (`derivation_params.yaml`'s `city_tier_n`,
+matching the frozen spec's `city_tier_n = {tier1:1.0, tier2:0.6, tier3:0.3}[Q4.city_tier]`,
+`ghar_re_v1_0_derivation_D1_D7_FROZEN.md:95`). Founder supplied the missing list directly: 10 tier1
+metros + 77 tier2 cities (`city_name,state,tier`). Reference-data population only — no RFC needed,
+since the spec's `Q4.city_tier` hook already exists and only its values were missing.
+
+**Note:** the request described this file as following the same pattern as `community_priors.csv`
+"backing D6" — checked and that's not quite accurate (that CSV lives under `Repo/Docs`'s seeding-data
+folder and seeds a DB table, `kb_community_prior`, not a file under `Code/config/`). The placement
+here instead follows D-011's precedent (`config/knowledge_base.yaml` — config-first over empty DB
+tables), which is the right match anyway. Also: the request expected 89 lines (1 header + 88 rows);
+the actual pasted data is 88 lines (1 header + 87 rows, verified no duplicate cities) — a minor
+off-by-one in the request, not something to paper over by inventing an extra row.
+
+**Explicitly NOT done here (separate, deliberately deferred steps):** the Q4→city_tier resolver that
+would actually consult this file at onboarding/GPS time; wiring it into `derivation_params.yaml` or
+`ghar_re/config.py`'s loaded-file list; city-name alias handling (e.g. spelling variants); the
+Delhi-NCR→`local_palette` 8-metro mapping (D4, independent of this file). Until that resolver exists,
+GPS-captured `city_tier` still resolves via the D-015 default (`tier2`, unchanged).
