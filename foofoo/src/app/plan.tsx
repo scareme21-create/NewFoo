@@ -5,7 +5,10 @@
  * LAYOUT:
  *   1. Top bar: search + profile.
  *   2. Controls (single line): Day/Week toggle · "Cal" toggle · filter icon. The filter
- *      icon reveals Cuisine/Meal/Diet MULTI-SELECT dropdowns (hidden by default).
+ *      icon reveals a Cuisine MULTI-SELECT dropdown (hidden by default). Cuisine options come
+ *      from the `cuisine_group` master list (Supabase); this filter is DISPLAY-ONLY for now —
+ *      not wired to /v1/recommend (its functioning is a later decision). Meal + Diet filters
+ *      were removed (Meal not needed; Diet gets a different approach later).
  *   3. Three meal cards (Breakfast/Lunch/Dinner). Each: image with time/cal(if on)/complexity
  *      BELOW it · name · description · hashtags + "more options" on one row · like. The
  *      down-arrow reveals swipeable square cards; tapping one REPLACES the main dish and
@@ -17,13 +20,11 @@
  *   - Each meal card's main + options come from POST /v1/recommend per slot (Plate[] ranked;
  *     main = rank 1, options = rank 2..k). Plate.heroes -> name, Plate.why -> description.
  *   - Like + "replace main" are POST /v1/feedback signals; replace also upserts meal_plan_entry.
- *   - Diet/Meal/Cuisine filters + "Cal" feed the recommend context (modes/calorie_target).
- *   NOTE: time / calories / complexity + hashtags are NOT in the Plate model yet — placeholder
- *   here; they need dish metadata (catalogue + dish_macro) surfaced by the endpoint. Flagged.
+ *   - The Cuisine filter + "Cal" are NOT yet fed to the recommend context — deferred.
  *
  * UI + local state only; icons are simple placeholder glyphs (swap for an icon set later).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -51,7 +52,7 @@ type Dish = {
 };
 type SlotKey = 'Breakfast' | 'Lunch' | 'Dinner';
 type SlotPlan = { slot: SlotKey; main: Dish; options: Dish[] };
-type FilterKey = 'Cuisine' | 'Meal' | 'Diet';
+type FilterKey = 'Cuisine';
 
 const DESC = 'A popular and iconic dish — placeholder copy until real dish descriptions are wired.';
 const mk = (id: string, name: string, tags: string, time: string, cal: number, complexity: string): Dish =>
@@ -97,11 +98,36 @@ const DAY: SlotPlan[] = [
   },
 ];
 
-const FILTER_OPTIONS: Record<FilterKey, string[]> = {
-  Cuisine: ['South Indian', 'North Indian', 'Bengali', 'Gujarati'],
-  Meal: ['Breakfast', 'Lunch', 'Dinner'],
-  Diet: ['Veg', 'Egg', 'Jain', 'Chicken', 'Vegan'],
-};
+// Cuisine groups — mirrors the `cuisine_group` master table in Supabase (slug + display_name,
+// ordered by display_order; all is_active as of 2026-07-29). The DB table is the source of
+// truth; this static copy backs the UI-only pass. The Cuisine filter is display-only for now —
+// it is NOT wired to /v1/recommend. TODO(filters-functioning): fetch this list live from
+// Supabase and decide + wire what selecting a cuisine does to the recommendation (see backlog).
+const CUISINE_GROUPS: { slug: string; label: string }[] = [
+  { slug: 'north_indian', label: 'North Indian' },
+  { slug: 'south_indian', label: 'South Indian' },
+  { slug: 'east_indian', label: 'East Indian' },
+  { slug: 'west_indian', label: 'West Indian' },
+  { slug: 'central_indian', label: 'Central Indian' },
+  { slug: 'northeast_indian', label: 'Northeast Indian' },
+  { slug: 'mughlai_nawabi', label: 'Mughlai / Nawabi' },
+  { slug: 'street_food', label: 'Street Food / Chaat' },
+  { slug: 'chinese_asian', label: 'Chinese / Indo-Chinese' },
+  { slug: 'continental', label: 'Continental' },
+  { slug: 'italian', label: 'Italian' },
+  { slug: 'american', label: 'American' },
+  { slug: 'mediterranean', label: 'Mediterranean' },
+  { slug: 'anglo_indian', label: 'Anglo Indian' },
+  { slug: 'thai', label: 'Thai' },
+  { slug: 'japanese', label: 'Japanese' },
+  { slug: 'korean', label: 'Korean' },
+  { slug: 'middle_eastern', label: 'Middle Eastern' },
+  { slug: 'bhutanese', label: 'Bhutanese' },
+  { slug: 'burmese', label: 'Burmese' },
+  { slug: 'mexican', label: 'Mexican' },
+  { slug: 'vietnamese', label: 'Vietnamese' },
+];
+const FILTER_OPTIONS: Record<FilterKey, { slug: string; label: string }[]> = { Cuisine: CUISINE_GROUPS };
 const TABS = ['Home', 'Plan', 'Pantry', 'Social', 'More'];
 const SLOT_KEYS: SlotKey[] = ['Breakfast', 'Lunch', 'Dinner'];
 
@@ -132,7 +158,8 @@ export default function PlanPage() {
   const [showCal, setShowCal] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [openFilter, setOpenFilter] = useState<FilterKey | null>(null);
-  const [filters, setFilters] = useState<Record<FilterKey, string[]>>({ Cuisine: [], Meal: [], Diet: [] });
+  // Selected cuisine slugs (display-only for now; not sent to the engine).
+  const [filters, setFilters] = useState<Record<FilterKey, string[]>>({ Cuisine: [] });
 
   // Per-slot main + its ordered options, as state so a swap preserves option positions.
   const [plan, setPlan] = useState<Record<SlotKey, { main: Dish; options: Dish[] }>>({
@@ -176,12 +203,6 @@ export default function PlanPage() {
     })();
     return () => { cancelled = true; };
   }, []);
-
-  const visibleSlots = useMemo(() => {
-    // WIRE: Meal filter feeds context; here it just narrows which cards show.
-    const meal = filters.Meal;
-    return meal.length === 0 ? DAY : DAY.filter((s) => meal.includes(s.slot));
-  }, [filters.Meal]);
 
   function toggleFilterOption(key: FilterKey, opt: string) {
     setFilters((cur) => {
@@ -295,19 +316,22 @@ export default function PlanPage() {
               })}
             </View>
             {openFilter && (
-              <View style={[styles.dropdown, { backgroundColor: t.colors.surface, borderColor: t.colors.border }]}>
+              <ScrollView
+                style={[styles.dropdown, { backgroundColor: t.colors.surface, borderColor: t.colors.border }]}
+                nestedScrollEnabled
+                showsVerticalScrollIndicator={false}>
                 {FILTER_OPTIONS[openFilter].map((opt) => {
-                  const on = filters[openFilter].includes(opt);
+                  const on = filters[openFilter].includes(opt.slug);
                   return (
-                    <Pressable key={opt} onPress={() => toggleFilterOption(openFilter, opt)} style={styles.dropdownRow}>
-                      <Text style={[styles.dropdownText, { color: t.colors.text, fontFamily: t.fonts.body }]}>{opt}</Text>
+                    <Pressable key={opt.slug} onPress={() => toggleFilterOption(openFilter, opt.slug)} style={styles.dropdownRow}>
+                      <Text style={[styles.dropdownText, { color: t.colors.text, fontFamily: t.fonts.body }]}>{opt.label}</Text>
                       <View style={[styles.check, { borderColor: on ? t.colors.primary : t.colors.border, backgroundColor: on ? t.colors.primary : 'transparent' }]}>
                         {on && <Text style={{ color: t.colors.onSelected, fontSize: 12, lineHeight: 14 }}>✓</Text>}
                       </View>
                     </Pressable>
                   );
                 })}
-              </View>
+              </ScrollView>
             )}
           </View>
         )}
@@ -326,19 +350,19 @@ export default function PlanPage() {
               Showing sample meals — couldn't reach the kitchen.
             </Text>
           )}
-          {/* 3. Meal cards */}
-          {visibleSlots.map((s) => (
+          {/* 3. Meal cards — always all three slots (Meal filter removed) */}
+          {SLOT_KEYS.map((slot) => (
             <MealCard
-              key={s.slot}
-              slot={s.slot}
-              dish={plan[s.slot].main}
-              options={plan[s.slot].options}
+              key={slot}
+              slot={slot}
+              dish={plan[slot].main}
+              options={plan[slot].options}
               showCal={showCal}
-              expanded={expanded[s.slot]}
+              expanded={expanded[slot]}
               liked={liked}
-              onToggleExpand={() => setExpanded((cur) => ({ ...cur, [s.slot]: !cur[s.slot] }))}
+              onToggleExpand={() => setExpanded((cur) => ({ ...cur, [slot]: !cur[slot] }))}
               onLike={toggleLike}
-              onPick={(i) => swapMain(s.slot, i)}
+              onPick={(i) => swapMain(slot, i)}
             />
           ))}
 
@@ -513,7 +537,7 @@ const styles = StyleSheet.create({
   filterPills: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   filterPill: { height: 34, borderRadius: 17, borderWidth: 1, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   filterPillText: { fontSize: 13 },
-  dropdown: { marginTop: 8, borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
+  dropdown: { marginTop: 8, borderRadius: 12, borderWidth: 1, overflow: 'hidden', maxHeight: 280 },
   dropdownRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 11 },
   dropdownText: { fontSize: 14 },
   check: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
