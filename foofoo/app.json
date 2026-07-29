@@ -36,7 +36,13 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Ghar uses your location to surface locally available ingredients and a more relevant meal plan."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

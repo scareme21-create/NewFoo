@@ -5,13 +5,13 @@
  *   - homeState (REQUIRED): searchable single-select over Indian states + UTs.
  *     Stored as the engine's canonical spelling (indianStates.ts) so
  *     zone_of_state resolves the cuisine zone.
- *   - location (OPTIONAL / skippable): "Share my location". If skipped, the
- *     backend falls back to home state for tier/region (RFC-ONBOARD-001 §3 GAP5).
- *
- * Real GPS capture is DEFERRED to the integration pass (expo-location isn't
- * installed yet; a native permission flow is a "wire last" concern per HANDOVER
- * §6). The location card is shown to match the mockup, but its button is inert
- * for now — the screen is fully usable via the state picker alone.
+ *   - location (OPTIONAL / skippable): "Share my location" reverse-geocodes the
+ *     device GPS fix to a city + region via expo-location. If skipped or it
+ *     fails, the backend falls back to home state for tier/region
+ *     (RFC-ONBOARD-001 §3 GAP5) — a soft signal that degrades, never blocks.
+ *     `cityTier` is left unset here: no city->tier classification list exists
+ *     yet anywhere in the frozen spec/config, so the backend's existing
+ *     default (`tier2`, ghar_re/profile.py) applies until one is supplied.
  */
 import { useMemo, useState } from 'react';
 import {
@@ -20,6 +20,7 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import * as Location from 'expo-location';
 
 import { useTheme } from '@/theme';
 import { useOnboarding } from '@/onboarding/OnboardingContext';
@@ -33,9 +34,42 @@ export default function OnboardingStep2() {
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [locStatus, setLocStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [locMessage, setLocMessage] = useState<string | null>(null);
 
   const homeState = answers.homeState;
   const canContinue = homeState !== null;
+
+  async function handleShareLocation() {
+    setLocStatus('loading');
+    setLocMessage(null);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setLocStatus('error');
+        setLocMessage('Permission denied — using your home state instead.');
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const [address] = await Location.reverseGeocodeAsync({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+      const city = address?.city ?? address?.subregion ?? address?.district ?? undefined;
+      const state = address?.region ?? undefined;
+      if (!city && !state) {
+        setLocStatus('error');
+        setLocMessage("Couldn't determine your city — using your home state instead.");
+        return;
+      }
+      setAnswers({ location: { state, city, cityTier: undefined } });
+      setLocStatus('done');
+      setLocMessage(city ? `Location shared — ${city}` : 'Location shared');
+    } catch {
+      setLocStatus('error');
+      setLocMessage("Couldn't get your location — using your home state instead.");
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -111,15 +145,22 @@ export default function OnboardingStep2() {
               Optional — makes your plan significantly more relevant.
             </Text>
             <Pressable
-              onPress={() => { /* deferred: real GPS via expo-location in the integration pass */ }}
-              style={({ pressed }) => [styles.locPill, { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 }]}>
+              disabled={locStatus === 'loading'}
+              onPress={handleShareLocation}
+              style={({ pressed }) => [styles.locPill, { backgroundColor: t.colors.selected, opacity: pressed || locStatus === 'loading' ? 0.9 : 1 }]}>
               <Text style={[styles.locPillText, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
-                Share my location
+                {locStatus === 'loading' ? 'Getting location…' : locStatus === 'done' ? 'Location shared ✓' : 'Share my location'}
               </Text>
             </Pressable>
-            <Text style={[styles.locNote, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
-              You can change this anytime in Settings.
-            </Text>
+            {locMessage ? (
+              <Text style={[styles.locNote, { color: locStatus === 'error' ? t.colors.textSecondary : t.colors.primary, fontFamily: t.fonts.body }]}>
+                {locMessage}
+              </Text>
+            ) : (
+              <Text style={[styles.locNote, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
+                You can change this anytime in Settings.
+              </Text>
+            )}
           </View>
         </Animated.View>
       </ScrollView>

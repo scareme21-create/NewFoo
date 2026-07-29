@@ -330,3 +330,34 @@ matching annotation.
 **Verification:** all 26 prior `validate.py` checks stayed green, plus 11 new checks (tier
 conformance, config-sourced thresholds, gate behavior, plate-score formula, config-freeze,
 determinism). Suite is now 37/37.
+
+## D-015 — GPS location capture wired; `city_tier` derivation deferred (no classification list exists)
+
+**Date:** 2026-07-29 · **Area:** `foofoo/src/app/onboarding/step-2.tsx`, `app.json` · **Status:** applied
+
+Onboarding Screen 2's "Share my location" button was an inert stub (`expo-location` not installed).
+Investigation for the real backend `location` payload (`state`/`city`/`city_tier`, read by
+`onboarding.py`'s GAP-5 fallback and `ghar_re/profile.py`'s `city_tier_n` derivation) found that
+**no city→tier (tier1/tier2/tier3) classification list exists anywhere** — not in the frozen spec,
+not in `config/`, not in code. Only the tier *weights* (`{tier1:1.0, tier2:0.6, tier3:0.3}`,
+`derivation_params.yaml`) exist. Inventing one would mean picking a real-world standard (RBI/HRA/
+Census all differ) — a business rule, not something to assume (CLAUDE.md). Flagged to the founder;
+founder chose to ship GPS now and defer tier accuracy rather than block on the missing list.
+
+**Change:** installed `expo-location` (SDK 56-compatible via `npx expo install`); added the
+`expo-location` config plugin to `app.json` with a `locationWhenInUsePermission` string (Android
+gets `ACCESS_COARSE_LOCATION`/`ACCESS_FINE_LOCATION` automatically). Wired the button:
+`requestForegroundPermissionsAsync` → `getCurrentPositionAsync` → `reverseGeocodeAsync` → city/region
+fill `OnboardingAnswers.location` (`toProfile.ts` already serialized this shape correctly — no
+backend or payload-mapping change needed). `cityTier` is left `undefined`, so the backend's existing
+`ans.get("city_tier","tier2")` default (`ghar_re/profile.py`) applies, exactly matching today's
+skipped-location behavior. Permission denial, no-result reverse-geocode, and thrown errors all
+degrade to an inline message and leave the screen fully usable via the home-state picker — no
+blocking, per the Resilience Spec's soft-signal-degrades rule.
+
+**Still open:** a real city→tier classification list (config-driven, e.g. `config/city_tier.yaml`)
+is a separate, founder-owned follow-up whenever that data is ready.
+
+**Verification:** `tsc --noEmit` clean; existing 11-test jest suite stayed green (no test coverage
+added for the new GPS path — no render-smoke-test harness exists yet for onboarding screens, a known
+gap already tracked in the onboarding backlog).

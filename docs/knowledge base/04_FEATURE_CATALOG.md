@@ -39,8 +39,12 @@ exclusion — founder ruling), `eatOutFrequency` → `eat_out_per_week`,
   Auto-scrolls to the earner question on select.
 - **2 — Location** (`step-2.tsx`): searchable home-state picker over all states+UTs
   (`indianStates.ts`; spellings match the engine's `STATE_ZONE`). "Share my
-  location" is shown but **deferred** (no `expo-location` yet); city is skippable
-  → backend falls back to home state.
+  location" uses `expo-location` (foreground permission → GPS fix →
+  `reverseGeocodeAsync`) to fill current city + region; skippable/degrades on
+  permission denial or lookup failure → backend falls back to home state
+  (RFC-ONBOARD-001 §3 GAP5). `city_tier` is intentionally left unset (no
+  city→tier classification list exists anywhere in the frozen spec/config yet);
+  backend defaults it to `tier2` (`ghar_re/profile.py`) until one is supplied.
 - **3 — Diet** (`step-3.tsx`): 5-choice diet (2-column grid) + conditional
   follow-ups — Jain elements (collect-only), non-veg meat **preferences** + veg-only
   days, eggetarian veg-only days. Auto-scrolls to the follow-up on select.
