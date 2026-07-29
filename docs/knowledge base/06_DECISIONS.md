@@ -171,3 +171,162 @@ separate RFC: its selection algorithm is unspecified ("engine design, invisible"
 calibration is deliberately **v1-inert** (spine `S_pref=0`; it seeds v2). So we do not fake
 calibration events from this screen. `getRecommendation` gained an optional inline-`profile` arg
 for this pre-persistence call.
+
+## D-010 — RFC-ERR-001 applied: per-dish filter errors fail closed, not open
+
+**Date:** 2026-07-29 · **Area:** `ghar_re/engine.py` filter loop, resilience · **Status:** applied
+
+The filter loop in `engine.recommend()` called `filt.pass_filters(d, th)` unguarded — a malformed
+dish or unexpected error there would bubble as a raw 500 for the whole request (fail *open*),
+contradicting the Resilience Spec §1 ("safety fails closed": a per-dish safety-eval error must
+exclude that dish and continue, not abort the request). Founder-approved via `RFC-ERR-001`
+(now APPLIED, see `RFCs/REGISTER.md`).
+
+**Change:** wrapped the per-dish `pass_filters` call in try/except; on any exception the dish is
+counted into `filtered_out` and the loop continues, exactly like a normal filter rejection. Purely
+additive on the error path — `SafetyFilterError`/`SafetyUnavailableError` and the startup
+safety-reference check already existed (`ghar_errors/`, `ghar_api/app/main.py:66`); this closed the
+one remaining unguarded call site.
+
+**Verification:** `ghar_re/validate.py`'s 16 existing deterministic checks stayed byte-for-byte
+green (proves zero behavioural change for well-formed data), plus one new negative check —
+a synthetic dish with a corrupted `allergens` field (simulating a NULL cache) is excluded and the
+request still returns 7 plates rather than crashing. Suite is now 17/17.
+
+## D-011 — Knowledge Base content moves to `config/knowledge_base.yaml`, not the empty `kb_*` DB tables
+
+**Date:** 2026-07-29 · **Area:** KB sourcing, `ghar_re/config.py` · **Status:** loaded, not yet consumed
+
+An audit (2026-07-29) found the frozen KB architecture (§R2/§R3/§C1/§N1 in
+`ghar_knowledge_base_v0_2.md`) was never actually wired to the engine: 4 of 5 `kb_*` DB tables were
+empty (0 rows) and the engine only ever read a hand-hardcoded Python mirror (`ghar_re/reference.py`,
+zone map + season logic only — no region×slot boosts, comfort-hero, community-diet, or negative
+priors). Founder decision: **the DB tables are not the future home for this data.** New KB content
+goes in `config/knowledge_base.yaml`, following the exact same load→validate→freeze pattern as the
+other 7 YAMLs (`ghar_re/config.py`) — consistent with CLAUDE.md's rule that business rules live in
+config, not hardcoded in Python or scattered across DB tables the engine doesn't query.
+
+**What was added:** `region_slot_prior` (§R2, boost tokens per zone×slot), `comfort_hero` (§R3,
+weather×zone → dish slugs), `community_diet_default` (§C1, state → non_veg cadence lean), and
+`negative_priors` (§N1, documents what `pairing.py`'s existing hardcoded S4 guardrails already
+enforce — does not newly activate anything; two rows are explicitly flagged `v2_only: true` and
+must stay inert until logged per-user history exists).
+
+**Comfort-hero dish resolution (§R3) is NOT a Cloudinary-style recurring reconciliation.** The spec
+lists dish names in prose; each was checked once against the live 810-dish catalogue by name/slug
+match. Names with no real catalogue match were dropped rather than guessed at — e.g. "aam panna",
+"gond laddu", "thecha", "tender coconut", "paya", "ellu/sesame", "neer mor", "panta bhat", "kanda/
+mixed bhaji", "bhajiya", "parippu vada", "beguni" do not exist as distinct dishes in the catalogue
+today, so those zone/weather cells are shorter than the spec's prose list, on purpose. This is a
+one-time internal join against data we already control (unlike the Cloudinary image reconciliation,
+which bridged two independently-drifting external naming systems) — it only needs redoing if a
+dish itself is renamed in the catalogue, and a missing slug would fail loudly at load, not silently.
+
+**Status: loaded and validated at startup, but NOT YET CONSUMED.** `ghar_re/scoring.py` and
+`ghar_re/profile.py` don't read `cfg["knowledge_base"]` yet — this step only makes the data
+available. `validate.py` stayed 17/17 unchanged, confirming zero behavioural impact so far. Wiring
+each consumer (D6 diet-default from `community_diet_default`; BASE region×slot boosts from
+`region_slot_prior`; the m_weather comfort-hero target from `comfort_hero`) is separate, later work
+— each one changes real scoring/ranking output, so per the RFC-ERR-001 precedent, each should get
+its own founder sign-off before landing, not be bundled into this data-loading step.
+
+## D-012 — RFC-DERIV-001 applied: D4's per-slot blend now actually varies by meal slot
+
+**Date:** 2026-07-29 · **Area:** `ghar_re/profile.py` D4, scoring · **Status:** applied
+
+The frozen D4 derivation (`ghar_re_v1_derivation_D1_D7_FROZEN.md:140`) defines a per-slot blend —
+`blend_slot[breakfast]=max(blend,0.80)`, `blend_slot[lunch]=blend-0.10`, `blend_slot[dinner]=blend`
+— and `config/derivation_params.yaml` already carried the right numbers (`slot_offsets`), but
+`derive_theta()` never applied them: `Theta.blend` was one constant value fed into `m_palette()`
+regardless of which meal slot was being scored. Founder-approved via `RFC-DERIV-001` (APPLIED).
+
+**Change:** after D3 (which correctly keeps reading the *base* blend, unchanged), compute
+`blend_slot` from `ctx["slot"]` and use it as `Theta.blend` — the field `m_palette` actually
+consumes. The pre-adjustment base value is preserved in `Theta.meta["blend_base"]` for
+explainability/debugging.
+
+**Verified impact (real catalogue, not hypothetical):** for a Punjab→Maharashtra migrant
+household, Sarson Ka Saag (Punjab/home) `m_palette` was a flat 0.783 at all three slots before the
+fix; after, it's 0.830 (breakfast), 0.698 (lunch), 0.783 (dinner, unchanged) — home food is favored
+more at breakfast and less at lunch, matching the spec's intent. Non-migrant households are also
+affected at lunch specifically (base blend 1.0 → 0.90), unaffected at breakfast/dinner.
+
+**Verification:** all 17 prior `validate.py` checks stayed green (none depended on the old
+constant-blend bug), plus 3 new checks confirming blend varies correctly by slot and the direction
+matches spec. Suite is now 20/20.
+
+## D-013 — RFC-CADENCE-001: new BASE module `m_cadence` wires D6's `non_veg_cadence`
+
+**Date:** 2026-07-29 · **Area:** `ghar_re/scoring.py`, `ghar_re/profile.py`, `config/base_weights.yaml`
+· **Status:** implemented, PENDING FOUNDER SIGN-OFF before flipping RFC to APPLIED
+
+The 2026-07-29 audit found D6's `non_veg_cadence` (a soft signal named in the frozen D1–D7 spec)
+had **no mechanism at all** — no Theta field, no BASE module, no weight. Unlike D4's slot-blend
+(item 3), the frozen docs don't specify a formula for this one, so it needed real design, not just
+implementation — out of scope for me to invent per CLAUDE.md. The founder supplied the design
+directly as `RFC-CADENCE-001` (`Code/RFCs/RFC-CADENCE-001.md`), filed against both the Core Spine's
+own register (new entry `SP-F19`) and the D1–D7 register (`D-F8`), per the project's per-file
+Future/RFC-register convention — this is the first time this session touched the frozen `Repo/Docs/`
+files directly; both edits were append-only additions to the existing register tables, matching the
+pattern already used for `SP-F1`–`SP-F18` and `D-F1`–`D-F7` (no change to the frozen mathematical
+body of either document).
+
+**What it does:** a new BASE module `m_cadence(dish, th, k_weekend)` — demotion-only, never a
+filter, and a no-op for veg/egg dishes. Non-veg dishes get soft-demoted more on weekdays than
+weekends, scaled by `Theta.non_veg_cadence` — a home/local-blended scalar (reusing the D4 `blend`
+from RFC-DERIV-001) derived from the `community_diet_default` data loaded in item 2 (D-011). New
+config: `base_weights.yaml`'s `W_CADENCE=0.30` and `cadence.k_weekend=0.30`, both explicitly tunable
+starting points, not spec-derived (a one-line `W_CADENCE=0` fully disables the module — the RFC's
+own rollback path).
+
+**Verified impact (real catalogue, not hypothetical):** a Rajasthan household's `Laal Maas` BASE
+score drops from 2.885→2.585 on a weekday (`rare_weekend` cadence) but only 3.045→2.955 on a
+weekend; a West Bengal household's `Shorshe Ilish` is essentially untouched any day
+(`frequent_daily` cadence, ~0 demotion); a WB→Gujarat migrant lands strictly in between (cadence
+0.73, demotion −0.081/−0.027). Full table in the RFC §4.
+
+**Verification:** all 20 prior `validate.py` checks stayed green, plus 6 new checks (veg/egg
+untouched, demotion direction, blend interpolation, unmapped-state fallback to neutral 0.5,
+determinism). Suite is now 26/26. **Founder sign-off given 2026-07-29 — RFC-CADENCE-001 is now
+APPLIED** (register updated in `RFCs/REGISTER.md`, Core Spine `SP-F19`, and D1–D7 `D-F8`).
+
+## D-014 — RFC-PAIR-001: `cuisine_dist` corrected to the frozen table; `theta_region` interim at 0.5
+
+**Date:** 2026-07-29 · **Area:** `ghar_re/pairing.py`, `config/pairing_rules.yaml` · **Status:** applied
+
+The audit flagged `distance_weights.yaml` as "loaded but never consumed." Investigation found the
+real v1-relevant scope was much narrower than the full 16-block weighted distance function (that
+part is genuinely v2/v3 diversity-machinery prerequisite per the Core Spine's own text — building
+it now would be over-engineering ahead of need). The actual bug: the pairing hard-gate's
+`cuisine_dist` is supposed to be exactly the frozen `cuisine_hierarchy_distance` sub-table, but
+`pairing.py` hand-rolled its own version that **conflated `same_broad_region` with `same_group`**
+(both scored 0.50 instead of 0.75) and invented an extra "adjacent zone" tier the spec doesn't
+define.
+
+**A first draft RFC (`RFC-PAIR-001_cuisine_dist_correction.md`) bundled this fix with silently
+keeping `theta_region=0.5`, framing the resulting 5.5% pair tightening as a fixed fact.** A founder
+external-review pass (Rev 2, superseding the first draft) correctly separated this into two
+questions: (A) the correctness bug — fix unconditionally — and (B) what `theta_region` *should be*
+— a product/quality decision needing a human eval, not something that falls out of fixing (A).
+
+**Verified (real catalogue scans + real `recommend()` calls):**
+- Fixed code @ θ=0.5: 169/3,074 pairs (5.5%) flip allowed→rejected; 0 flip the other way.
+- Fixed code @ θ=0.75: **byte-identical** to today's (buggy) 640-pair allowed set — confirmed as an
+  exact set match, not just equal count.
+- 30 real household×slot `recommend()` calls: **0/30 changed at θ=0.75**, **3/30 (10%) changed at
+  θ=0.5** — concrete examples surfaced (e.g. Galouti Kebab + Kadhi Badi (Bihari) → Galouti Kebab +
+  Mirchi Ka Salan) for the founder's natural-vs-odd judgment.
+- Founder deferred that judgment call until after using the prototype, rather than deciding from a
+  small offline sample now. Per the RFC's own built-in fallback rule ("no live users pre-beta, 0.75
+  must be earned"), **shipped with the interim value θ=0.5** (frozen spec default). `theta_region`
+  stays a one-line config knob to revisit later — no code change needed to flip it.
+- Bundled a zero-behavior-change cleanup: `theta_base` (0.6) moved from a `pairing.py` hardcode into
+  `pairing_rules.yaml`, matching every other pairing threshold.
+
+**Process note:** this RFC also touched the Core Spine's own §7 Open Parameters section (an
+append-only explanatory note, not a change to the frozen table's values) — see that file for the
+matching annotation.
+
+**Verification:** all 26 prior `validate.py` checks stayed green, plus 11 new checks (tier
+conformance, config-sourced thresholds, gate behavior, plate-score formula, config-freeze,
+determinism). Suite is now 37/37.

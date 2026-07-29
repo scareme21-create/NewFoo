@@ -1,6 +1,6 @@
 # RFC-ERR-001 — Fail-closed error handling inside the RE safety filters
 
-- **Status:** DRAFT (proposed; not yet applied — touches the frozen engine, needs founder sign-off)
+- **Status:** APPLIED (2026-07-29 — founder sign-off given; `validate.py` 17/17, see PKB D-010)
 - **Author:** Claude Code
 - **Date:** 2026-07-24
 - **Type:** Frozen-layer change (engine error path only — no behavioural/scoring change)
@@ -60,9 +60,10 @@ currently 16/16) must remain green with this change — that is the acceptance g
 
 ## 5. Acceptance criteria
 
-- [ ] `validate.py` stays 16/16 (determinism preserved).
-- [ ] A synthetic malformed dish is **excluded**, not surfaced as a 500 (new negative test).
-- [ ] Unresolvable safety inputs → `SafetyUnavailableError` (503), never an unfiltered pool.
+- [x] `validate.py` stays 16/16 (determinism preserved) — now 17/17 with the new check.
+- [x] A synthetic malformed dish is **excluded**, not surfaced as a 500 (new negative test).
+- [x] Unresolvable safety inputs → `SafetyUnavailableError` (503), never an unfiltered pool
+      (pre-existing startup check, `ghar_api/app/main.py:66` — unaffected by this change).
 
 ## 6. Rollback
 

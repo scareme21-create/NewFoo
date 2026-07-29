@@ -19,7 +19,12 @@ def recommend(dishes, ans, ctx, cfg, k=7):
     # 1. FILTER + SCORE eligible dishes for this slot
     scored={}; filtered_out=0
     for d in dishes.values():
-        ok,reason=filt.pass_filters(d,th)
+        # RFC-ERR-001: safety fails closed — a per-dish filter error excludes that
+        # dish (SAFE003) and the run continues, rather than bubbling as a 500.
+        try:
+            ok,reason=filt.pass_filters(d,th)
+        except Exception:
+            filtered_out+=1; continue
         if not ok: filtered_out+=1; continue
         if th.slot not in d.meal_slots:      # slot eligibility (m_slot=0 would zero rank anyway)
             continue

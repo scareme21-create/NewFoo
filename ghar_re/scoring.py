@@ -51,6 +51,15 @@ def m_household(dish, th):
     if th.variety_pressure>0.7 and dish.hero_role in ("dry","liquid"): v=max(v,0.6)
     return v
 
+def m_cadence(dish, th, k_weekend):
+    """D6 non_veg_cadence (RFC-CADENCE-001): soft, demotion-only nudge — never a filter.
+    Veg/egg dishes are untouched; non-veg gets demoted more on weekdays than weekends,
+    scaled by how rarely the household's home/local region eats non-veg."""
+    if dish.diet != "non_veg": return 0.0
+    c = th.non_veg_cadence
+    if th.is_weekend: return -(1-c)*k_weekend
+    return -(1-c)
+
 def m_weather(dish, th, magnitude):
     """signed transient [-1,1]*magnitude applied. Resolves toward comfort tags."""
     we=set(dish.weather_affinity); rich = set(dish.richness)
@@ -77,6 +86,7 @@ def base_score(dish, th, cfg):
     parts["age"]    =W["W_AGE"]*m_age(dish,th)
     parts["house"]  =W["W_HOUSE"]*m_household(dish,th)
     parts["weather"]=W["W_WEATHER"]*m_weather(dish,th,mag)
+    parts["cadence"]=W["W_CADENCE"]*m_cadence(dish,th,cfg["base_weights"]["cadence"]["k_weekend"])
     # D2 effort module
     dish_effort=min((dish.total_mins or 0)/cfg["filters"]["T_CAP"],1.0)
     if th.time_route=="OUTSOURCE" or dish_effort<=th.effort_ceiling: m_eff=1.0

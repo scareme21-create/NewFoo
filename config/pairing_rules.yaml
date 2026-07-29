@@ -7,6 +7,12 @@ generated_on: 2026-07-07
 #   high-compat coherent plates (e.g. South veg-dry + sambar) above modestly-paired home plates for
 #   migrant households. 0.30 keeps pairing quality meaningful (x0.7..x1.3) while removing the
 #   foreign-region intrusion. Spec source S4 §7 lists lambda_pair as "tune". 11/11 functional checks pass.
+# RFC-PAIR-001 (2026-07-29): cuisine_dist now reads the frozen distance_weights.yaml table instead of
+#   a hand-rolled approximation (fixes a same_broad_region/same_group conflation bug); theta_base
+#   moved here from a pairing.py hardcode (same 0.6 value, zero behavior change on that part).
+#   theta_region stays the frozen spec default (0.5) as an INTERIM value pending a human quality eval
+#   (founder will revisit once real feedback comes in from using the prototype) — see the RFC for the
+#   0.75 alternative, which is byte-identical to pre-fix behavior (verified).
 
 # Ghar RE — pairing guardrails + plate score  [SOURCE: Core Spine FROZEN §S4]
 # plate_score = (score_d + score_l) * (1 + lambda_pair * compat(d,l))   [multiplicative]
@@ -15,8 +21,9 @@ plate:
 hard_gates:            # pair NOT formed if any violated
   not_both_rich: true
   not_same_base: true          # base-ingredient cosine gate
+  theta_base: 0.6              # same-base cosine exclusion threshold  [RFC-PAIR-001: was hardcoded]
   cuisine_coherence: true
-  theta_region: 0.5            # cuisine_dist(d,l) <= 0.5 (same group or closer)
+  theta_region: 0.5            # cuisine_dist(d,l) <= 0.5 (same_cuisine/parent/group)  [RFC-PAIR-001: interim, pending eval]
 soft_terms:           # compat(d,l) in [-1,+1]
   b_balance:   0.5             # one rich/medium + one light
   b_protein:   0.3             # pulse/protein liquid + veg dry

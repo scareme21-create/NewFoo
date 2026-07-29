@@ -4,6 +4,18 @@ import math
 from dataclasses import dataclass, field
 from . import reference as R
 
+# RFC-CADENCE-001 §3.1: label -> scalar c in [0,1] (higher = eats non-veg more often).
+_CADENCE_SCALAR = {"rare_weekend":0.0, "weekend_frequent":0.5, "frequent_daily":1.0}
+
+def _cadence_lookup(state, kb):
+    """(label, scalar) for a state's non-veg cadence from the KB community_diet_default.
+    Fallback (RFC-CADENCE-001 §3.1): unknown state -> neutral, never error."""
+    for cat in kb["community_diet_default"].values():
+        if state in cat["states"]:
+            label = cat["default_cadence"]
+            return label, _CADENCE_SCALAR[label]
+    return "unknown", 0.5
+
 def _sig(x): return 1/(1+math.exp(-x))
 def _age_band(age):
     if age<=24: return "<=24"
@@ -22,9 +34,10 @@ class Theta:
     # derived controls
     income_band:str; income_conf:float; time_route:str; effort_ceiling:float
     adventurousness:float; rho_disc:float; variety_pressure:float; batch_posture:int
+    non_veg_cadence:float   # D6, RFC-CADENCE-001: home/local-blended soft scalar in [0,1]
     # context (today)
     slot:str; season:str; weather:str; active_modes:tuple; calorie_target:float
-    objective:str
+    objective:str; is_weekend:bool
     meta:dict = field(default_factory=dict)
 
 def derive_theta(ans, ctx, cfg):
@@ -64,6 +77,12 @@ def derive_theta(ans, ctx, cfg):
     else: blend=min(max(w4["c0"]+w4["c_elder"]*elders+w4["c_age"]*age_factor-w4["c_tenure"]*tenure_n, w4["blend_min"]),1.0)
     local_palette = ans.get("current_city") or ans["current_state"]
 
+    # ---- D6 non_veg_cadence (RFC-CADENCE-001): home/local-blended via the D4 base blend ----
+    kb = cfg["knowledge_base"]
+    cadence_label_home, c_home = _cadence_lookup(ans["home_state"], kb)
+    cadence_label_local, c_local = _cadence_lookup(ans["current_state"], kb)
+    non_veg_cadence = blend*c_home + (1-blend)*c_local
+
     # ---- D5 household ----
     d5=P["D5_household"]; hh=ans.get("household_type","couple")
     st=d5["spice_tol"]
@@ -74,11 +93,12 @@ def derive_theta(ans, ctx, cfg):
     batch_posture = 1 if hh in ("joint","couple_kids_parents") else 0
 
     # ---- D2 time route (needs D1) ----
+    is_weekend = bool(ctx.get("weekend", False))
     d2=P["D2_time_route"]; ec=d2["effort_ceiling"]
     who=ans.get("who_cooks","family")
-    if who=="hired_cook": effort_ceiling=ec["hired_cook"]*d2["avail_discount"]; 
+    if who=="hired_cook": effort_ceiling=ec["hired_cook"]*d2["avail_discount"];
     elif who=="order_tiffin": effort_ceiling=ec["order_tiffin"]
-    elif who=="self": effort_ceiling=ec["self_weekend"] if ctx.get("weekend") else ec["self_weekday"]
+    elif who=="self": effort_ceiling=ec["self_weekend"] if is_weekend else ec["self_weekday"]
     else: effort_ceiling=ec["family"]
     time_pressure=min(max(0.5*earners_n+0.3*(who=="self")-0.2*eatout_n,0),1)
     if who=="hired_cook": time_route="DELEGATE"
@@ -100,8 +120,15 @@ def derive_theta(ans, ctx, cfg):
     if diet_in == "jain":  diet_in, is_jain  = "veg", True
     if diet_in == "vegan": diet_in, is_vegan = "veg", True
 
+    # ---- RFC-DERIV-001: D4 blend_slot (spec line 140) — m_palette reads the SLOT-adjusted
+    #      blend, not the base one; D3 above already used the base `blend` as spec requires.
+    so = d4["slot_offsets"]; slot = ctx["slot"]
+    if slot == "breakfast": blend_slot = max(blend, so["breakfast_min"])
+    elif slot == "lunch":   blend_slot = min(max(blend + so["lunch_delta"], 0.0), 1.0)
+    else:                   blend_slot = min(max(blend + so["dinner_delta"], 0.0), 1.0)  # dinner (+ any other slot)
+
     return Theta(
-        home_state=ans["home_state"], local_palette=local_palette, region_zone=zone_local, blend=round(blend,4),
+        home_state=ans["home_state"], local_palette=local_palette, region_zone=zone_local, blend=round(blend_slot,4),
         diet=diet_in, meat_exclusions=tuple(ans.get("meat_exclusions",[])),
         is_jain=is_jain, is_vegan=is_vegan, allergens=frozenset(ans.get("allergens",[])),
         weaning_present=bool(ans.get("weaning_present",False)), spice_ceiling=spice_ceiling,
@@ -109,10 +136,13 @@ def derive_theta(ans, ctx, cfg):
         income_band=income_band, income_conf=round(income_conf,3), time_route=time_route,
         effort_ceiling=round(effort_ceiling,3), adventurousness=round(A,3), rho_disc=round(rho_disc,4),
         variety_pressure=variety_pressure, batch_posture=batch_posture,
+        non_veg_cadence=round(non_veg_cadence,4),
         slot=ctx["slot"], season=ctx.get("season") or R.season_of_month(ctx.get("month",7)),
         weather=ctx.get("weather","none"), active_modes=tuple(ctx.get("modes",[])),
         calorie_target=ctx.get("calorie_target"), objective=ans.get("objective","awesome_taste"),
-        meta={"income_s":round(s_income,3),"age_band":ab,"is_migrant":is_migrant,"time_pressure":round(time_pressure,3)})
+        is_weekend=is_weekend,
+        meta={"income_s":round(s_income,3),"age_band":ab,"is_migrant":is_migrant,"time_pressure":round(time_pressure,3),
+              "blend_base":round(blend,4),"cadence_home":cadence_label_home,"cadence_local":cadence_label_local})
 
 def _band_for(age):
     if age<2: return "weaning"

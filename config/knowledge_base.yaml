@@ -1,0 +1,170 @@
+config_version: 1.0
+generated_from: "KB v0.2 §R2 (region×slot priors), §R3 (comfort-hero maps), §C1 (community diet-default), §N1 (negative priors)"
+generated_on: 2026-07-29
+# NOTE: implementation artifact transcribed from the FROZEN KB spec (Repo/Docs/02 Knwledge Base/
+# ghar_knowledge_base_v0_2.md). If the spec changes, update this file; never hard-code KB values
+# in ghar_re/ (see CLAUDE.md config-first principle, and PKB D-011 for how this file was built).
+# NOT YET CONSUMED by the engine — loaded/validated/frozen only. Each consumer (D6 diet-default,
+# BASE region×slot boost, m_weather comfort-hero target) is separate, RFC-gated engine work.
+
+# ---------------------------------------------------------------------------
+# §R2 — Region x Slot priors: PRIOR[zone][slot](x) -> BASE additive boosts.
+# `boosts` keys are dish-category/attribute tokens (not specific dish ids) the
+# future consumer matches against a dish's name/category/tags. `usage_tags` are
+# multi-valued: {Daily, Weekend, Festival, Weather, Comfort, Recovery}.
+# ---------------------------------------------------------------------------
+region_slot_prior:
+  breakfast:
+    North:
+      usage_tags: [Daily]
+      boosts: {paratha: 0.4, poha: 0.3, chila: 0.3}
+      overrides: {chole_bhature: {usage_tags: [Weekend]}}
+    South:
+      usage_tags: [Daily]
+      boosts: {idli: 0.5, dosa: 0.5, upma: 0.3, ven_pongal: 0.3}
+      overrides: {pongal: {usage_tags: [Daily, Festival, Comfort]}}
+    West:
+      usage_tags: [Daily]
+      boosts: {poha: 0.5, thalipeeth: 0.3, upma: 0.3}
+      overrides: {misal: {usage_tags: [Weekend]}}
+    East:
+      usage_tags: [Weekend, Daily]  # spec flags this row as sparse/uncertain (⚑)
+      boosts: {luchi_alur_dom: 0.4, bread_omelette: 0.2}
+    Central:
+      usage_tags: [Daily]
+      boosts: {poha: 0.5}
+      overrides: {jalebi_poha: {usage_tags: [Weekend]}}
+  lunch:
+    North:
+      usage_tags: [Daily]
+      boosts: {roti_sabzi_dal: 0.4, rajma_chole_chawal: 0.3}
+      overrides: {rajma: {usage_tags: [Comfort]}}
+    South:
+      usage_tags: [Daily]
+      boosts: {rice_sambar_rasam: 0.5, poriyal: 0.3, curd_rice: 0.3}
+      overrides: {curd_rice: {usage_tags: [Weather_summer]}}
+    West:
+      usage_tags: [Daily]
+      boosts: {roti_bhakri_sabzi_dal: 0.4, varan_bhaat: 0.3}
+    East:
+      usage_tags: [Daily]
+      boosts: {rice_macher_jhol: 0.5, dal: 0.3}
+    Central:
+      usage_tags: [Daily]
+      boosts: {roti_dal_sabzi: 0.4, dal_bafla: 0.3}
+      overrides: {dal_bafla: {usage_tags: [Weekend]}}
+  dinner:
+    North:
+      usage_tags: [Daily]
+      boosts: {roti_light_sabzi_dal: 0.4, khichdi: 0.2}
+      overrides: {khichdi: {usage_tags: [Comfort, Recovery, Weather]}}
+    South:
+      usage_tags: [Daily]
+      boosts: {rice_rasam_curd: 0.3, dosa_idli_dinner: 0.3}
+    West:
+      usage_tags: [Daily]
+      boosts: {roti_bhakri_sabzi: 0.4, khichdi: 0.2}
+      overrides: {khichdi: {usage_tags: [Comfort, Recovery]}}
+    East:
+      usage_tags: [Daily]
+      boosts: {rice_light_jhol: 0.4}
+
+# ---------------------------------------------------------------------------
+# §R2a — Carb-default rules (support-attach), free-text per spec (⚑ = uncertain
+# region split); kept as reference text, not yet a structured consumer input.
+# ---------------------------------------------------------------------------
+carb_default_notes: >
+  Rajma/Chole/Kadhi/Dal-Makhani -> Rice; everyday North dals & sabzi -> Roti;
+  South sambar/rasam -> Rice; Bengali/Odia jhol -> Rice; Gujarati/Rajasthani ->
+  Roti/Rice split (uncertain split, flagged in spec); festive (dal-baati/chole)
+  -> Poori (festival-gated); millet roti -> "Roti".
+
+# ---------------------------------------------------------------------------
+# §R3 — Comfort-hero maps (weather x zone) -> m_weather transient boost target.
+# Every dish_slug below was individually verified against the live 810-dish
+# catalogue (2026-07-29) by name match. Spec-listed names with NO real catalogue
+# match were dropped rather than guessed at (see PKB D-011 for the full list of
+# omitted names, e.g. "aam panna", "gond laddu", "thecha", "tender coconut" —
+# none exist as a distinct catalogue dish today).
+# ---------------------------------------------------------------------------
+comfort_hero:
+  rain_monsoon:
+    North: [pakora-mixed-veg, samosa, kadhi-pakora, aloo-paratha]
+    West_Maharashtra: [vada-pav, pithla-bhakri, sol-kadhi]
+    West_Gujarat: [dal-dhokli, methi-na-gota]
+    South_TamilNadu: [vazhakka-bajji, aloo-bonda, medu-vada, rasam]
+    South_Kerala: [pazhampori]
+    East_Bengal: [khichdi, ilish-bhaja, shorshe-ilish, telebhaja-platter]
+    Central: [poha, pakora-mixed-veg]
+    Northeast: [thukpa-arunachali, momos-steamed-veg]
+  summer_heatwave:
+    North: [chaas, sattu-paratha, thandai]
+    West: [aamras, chaas, sol-kadhi, aamti-kokum]
+    South: [curd-rice, mor-kuzhambu]
+    East: [machher-jhol]
+  winter_cold:
+    North: [sarson-ka-saag, makki-ki-roti, nihari, bajra-roti, gajar-ka-halwa]
+    West_Gujarat: [undhiyu, bhakri, thepla]
+    West_Maharashtra: [bhakri, pithla]
+    South: [pongal-ven, rasam]
+    East: [sondesh-nolen-gur]
+
+# ---------------------------------------------------------------------------
+# §C1 — State diet-default -> non_veg_cadence. Initialization priors ONLY:
+# always overridden by explicit onboarding Q5-Q8. Future D6 consumer.
+# ---------------------------------------------------------------------------
+community_diet_default:
+  strongly_veg:
+    states: [Rajasthan, Gujarat, Haryana, Punjab, "Madhya Pradesh"]
+    default_cadence: rare_weekend
+  mixed:
+    states: ["Uttar Pradesh", Maharashtra, Karnataka, Delhi]
+    default_cadence: weekend_frequent
+  strongly_non_veg:
+    states: ["West Bengal", Kerala, Telangana, "Andhra Pradesh", "Tamil Nadu",
+             Odisha, Bihar, Jharkhand, Goa, Assam, Meghalaya, Manipur, Mizoram,
+             Nagaland, Tripura, "Arunachal Pradesh", Sikkim]
+    default_cadence: frequent_daily
+
+# ---------------------------------------------------------------------------
+# §N1 — Negative priors (authored discouragements). Rows with in_spine=true are
+# ALREADY enforced today as hardcoded pairing/scoring logic (ghar_re/pairing.py
+# S4 guardrails) -- this section documents what's active, it does not newly
+# activate anything. Rows with v2_only=true MUST NOT be activated in v1 (they
+# need logged per-user/per-day history that doesn't exist yet).
+# ---------------------------------------------------------------------------
+negative_priors:
+  - discouragement: "two rich/creamy gravies together"
+    context: any_plate
+    action: "penalty (S4 hard-gate)"
+    in_spine: true
+  - discouragement: "two same-base gravies (both tomato-onion / both coconut)"
+    context: any_plate
+    action: penalty
+    in_spine: true
+  - discouragement: "two dry heroes as the pair"
+    context: any_plate
+    action: penalty
+    in_spine: true
+  - discouragement: "cross-region pair (e.g. Bengali + Punjabi hero)"
+    context: any_plate
+    action: "penalty (cuisine-distance gate)"
+    in_spine: true
+  - discouragement: "deep-fried / very-heavy"
+    context: heatwave_day
+    action: demote
+    in_spine: true   # via the weather module
+  - discouragement: "raw salads / street-style"
+    context: peak_monsoon
+    action: mild_demote
+    in_spine: true   # via the weather module
+  - discouragement: "heavy lunch -> heavy dinner (same day)"
+    context: slot_sequence
+    action: demote
+    in_spine: false
+    v2_only: true   # needs logged per-day history (SP-F9-adjacent)
+  - discouragement: "three of the same vegetable base (e.g. 3 potato dishes)"
+    context: across_the_7
+    action: demote_variety
+    in_spine: false
+    v2_only: true   # needs logged history
