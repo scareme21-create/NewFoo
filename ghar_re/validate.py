@@ -301,6 +301,78 @@ _sig_first=_sig_of(recommend(dishes,dict(_det_ans),_det_ctx,cfg,k=7)[1])
 _all_same=all(_sig_of(recommend(dishes,dict(_det_ans),_det_ctx,cfg,k=7)[1])==_sig_first for _ in range(20))
 check("PAIR: determinism across 20 repeated runs (fixed input -> byte-identical output)", _all_same)
 
+# 32-39. RFC-KB-001: PRIOR[zone][slot](x) region x slot boost consumer (B8), whole-word token
+# match against the dish slug, Weekend-only usage_tags gating, combo tokens inert by construction.
+_rsp = cfg["knowledge_base"]["region_slot_prior"]
+_ans_south=dict(home_state="Tamil Nadu",current_state="Tamil Nadu",diet="veg",household_type="couple",
+    earners=2,household_size=2,ages=[30,28],who_cooks="self",eat_out_per_week=1)
+_th_south_bf=_pf.derive_theta(_ans_south,dict(slot="breakfast",month=6,weekend=False),cfg)
+_idli=dish_by_name("Idli"); _dosa=dish_by_name("Masala Dosa"); _upma=dish_by_name("Upma")
+
+# 32. Real matched tokens boost the exact frozen KB magnitude (South breakfast: idli +0.5, dosa +0.5, upma +0.3).
+check("PRIOR: South breakfast -- Idli gets the frozen +0.5 boost",
+      abs(_sc.m_prior(_idli,_th_south_bf,_rsp)-0.5)<1e-9)
+check("PRIOR: South breakfast -- Masala Dosa gets the frozen +0.5 boost",
+      abs(_sc.m_prior(_dosa,_th_south_bf,_rsp)-0.5)<1e-9)
+check("PRIOR: South breakfast -- Upma gets the frozen +0.3 boost",
+      abs(_sc.m_prior(_upma,_th_south_bf,_rsp)-0.3)<1e-9)
+
+# 33. Wrong zone/slot -> no boost (Idli is South-breakfast-specific, not North or lunch).
+_th_north_bf=_pf.derive_theta(dict(_ans_south,home_state="Punjab",current_state="Punjab"),
+    dict(slot="breakfast",month=6,weekend=False),cfg)
+_th_south_lunch=_pf.derive_theta(_ans_south,dict(slot="lunch",month=6,weekend=False),cfg)
+check("PRIOR: Idli scores 0 in North (wrong zone)", _sc.m_prior(_idli,_th_north_bf,_rsp)==0.0)
+check("PRIOR: Idli scores 0 at lunch (wrong slot)", _sc.m_prior(_idli,_th_south_lunch,_rsp)==0.0)
+
+# 34. Combo tokens (roti_sabzi_dal, rajma_chole_chawal -- no single catalogue dish contains every
+#     word) score 0 by construction -- North lunch has no other boost tokens, so ANY dish is 0 there.
+_th_north_lunch=_pf.derive_theta(dict(home_state="Punjab",current_state="Punjab",diet="veg",
+    household_type="couple",earners=2,household_size=2,ages=[30,28],who_cooks="self",
+    eat_out_per_week=1),dict(slot="lunch",month=6,weekend=False),cfg)
+_dalmakhani=dish_by_name("Dal Makhani")
+check("PRIOR: North lunch's boost tokens are combo-only (roti_sabzi_dal/rajma_chole_chawal) -- "
+      "no real dish (e.g. Dal Makhani) is boosted there, by construction, not a hardcoded skip",
+      _sc.m_prior(_dalmakhani,_th_north_lunch,_rsp)==0.0)
+
+# 35. Real, non-combo single-word token still matches broadly -- East lunch 'dal' (+0.3) boosts
+#     any dal-named dish, proving token match isn't accidentally scoped to compound names only.
+_th_east_lunch=_pf.derive_theta(dict(home_state="West Bengal",current_state="West Bengal",diet="veg",
+    household_type="couple",earners=2,household_size=2,ages=[30,28],who_cooks="self",
+    eat_out_per_week=1),dict(slot="lunch",month=6,weekend=False),cfg)
+check("PRIOR: East lunch -- Dal Makhani gets the frozen +0.3 'dal' boost",
+      abs(_sc.m_prior(_dalmakhani,_th_east_lunch,_rsp)-0.3)<1e-9)
+
+# 36. usage_tags Weekend-gating: no live KB cell pairs a real dish with a Weekend-only tag AND a
+#     defined boost magnitude (a genuine content gap -- e.g. West breakfast's 'misal' override has
+#     no boost value at all in the frozen KB seed table; confirmed inert, not silently defaulted).
+_misal=dish_by_name("Misal Pav")
+_th_west_bf_wd=_pf.derive_theta(dict(home_state="Maharashtra",current_state="Maharashtra",diet="veg",
+    household_type="couple",earners=2,household_size=2,ages=[30,28],who_cooks="self",
+    eat_out_per_week=1),dict(slot="breakfast",month=6,weekend=False),cfg)
+check("PRIOR: Misal Pav is 0 (West breakfast 'misal' override has usage_tags but no boost value -- "
+      "not fabricated)", _sc.m_prior(_misal,_th_west_bf_wd,_rsp)==0.0)
+
+# 37. Weekend gating mechanism itself, proven with a synthetic cell (the live KB has no real dish
+#     that both matches a token AND carries a Weekend-only tag with a defined magnitude yet).
+_synthetic_cell={"breakfast":{"South":{"usage_tags":["Daily"],
+    "boosts":{"idli":0.5},"overrides":{"idli":{"usage_tags":["Weekend"]}}}}}
+_th_we=_pf.derive_theta(_ans_south,dict(slot="breakfast",month=6,weekend=True),cfg)
+check("PRIOR: synthetic Weekend-only token -- 0 on a weekday",
+      _sc.m_prior(_idli,_th_south_bf,_synthetic_cell)==0.0)
+check("PRIOR: synthetic Weekend-only token -- fires on a weekend",
+      abs(_sc.m_prior(_idli,_th_we,_synthetic_cell)-0.5)<1e-9)
+
+# 38. base_score carries the new 'prior' module in its explainability breakdown, unweighted (the
+#     frozen formula adds PRIOR[zone][slot](x) directly -- no separate W_PRIOR multiplier).
+_base_total,_base_parts=_sc.base_score(_idli,_th_south_bf,cfg)
+check("PRIOR: base_score exposes an unweighted 'prior' module matching m_prior directly",
+      "prior" in _base_parts and abs(_base_parts["prior"]-_sc.m_prior(_idli,_th_south_bf,_rsp))<1e-9)
+
+# 39. Determinism unaffected by the new module (fixed input -> byte-identical output).
+_sig_first_kb=_sig_of(recommend(dishes,dict(_det_ans),_det_ctx,cfg,k=7)[1])
+_all_same_kb=all(_sig_of(recommend(dishes,dict(_det_ans),_det_ctx,cfg,k=7)[1])==_sig_first_kb for _ in range(10))
+check("PRIOR: determinism holds with the new module wired in (10 repeated runs)", _all_same_kb)
+
 print("\n","="*70)
 print(f"  RESULT: {PASS} PASS / {FAIL} FAIL")
 print("="*70)

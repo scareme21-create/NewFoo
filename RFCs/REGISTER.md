@@ -11,6 +11,7 @@ Silent edits to frozen layers are not allowed — each lands as an RFC recorded 
 | [RFC-DERIV-001](RFC-DERIV-001_d4_slot_blend.md) | Apply D4's per-slot blend (`blend_slot`), currently dead config | spec correction | APPLIED (validate.py 20/20) | 2026-07-29 | `ghar_re/profile.py` |
 | [RFC-CADENCE-001](RFC-CADENCE-001.md) | Wire `non_veg_cadence` (D6) as a soft BASE module `m_cadence` | new BASE module (frozen-layer addition) | APPLIED (validate.py 26/26) | 2026-07-29 | `ghar_re/profile.py`, `ghar_re/scoring.py`, `config/base_weights.yaml`; also filed as Core Spine SP-F19 + D1–D7 D-F8 |
 | [RFC-PAIR-001](RFC-PAIR-001.md) | Pairing gate: conform to frozen S4 + set coherence strictness deliberately (Rev 2) | spec correction + product decision | APPLIED (validate.py 37/37; theta_region=0.5 interim, eval deferred by founder) | 2026-07-29 | `ghar_re/pairing.py`, `config/pairing_rules.yaml`; supersedes `RFC-PAIR-001_cuisine_dist_correction.md` |
+| [RFC-KB-001](RFC-KB-001.md) | Wire `region_slot_prior` (KB §R2) into BASE as `PRIOR[zone][slot](x)` | new BASE module (frozen-layer addition) | APPLIED (validate.py 49/49) | 2026-07-30 | `ghar_re/scoring.py`; consumes `config/knowledge_base.yaml` (D-011) |
 
 ## Status legend
 - **DRAFT** — authored, not yet approved.

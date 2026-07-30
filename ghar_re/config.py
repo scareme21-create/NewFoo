@@ -26,6 +26,15 @@ def _validate(cfg):
     assert {"strongly_veg","mixed","strongly_non_veg"} <= set(kb["community_diet_default"].keys()), "KB community_diet_default missing a lean category"
     assert len(kb["negative_priors"]) > 0, "KB negative_priors is empty"
     assert len(kb["comfort_hero"]) > 0, "KB comfort_hero is empty"
+    # RFC-KB-001 §4.1: usage_tags must stay a subset of KB §R2's canonical tag set -- the config
+    # is derived FROM the frozen KB, never a divergent source (fails loud on any stray tag).
+    _CANON_TAGS = {"Daily","Weekend","Festival","Weather","Comfort","Recovery"}
+    for _slot,_zones in kb["region_slot_prior"].items():
+        for _zone,_cell in _zones.items():
+            _tags = set(_cell.get("usage_tags",[]))
+            for _ov in _cell.get("overrides",{}).values():
+                _tags |= set(_ov.get("usage_tags",[]))
+            assert _tags <= _CANON_TAGS, f"KB region_slot_prior[{_slot}][{_zone}] has non-canonical usage_tags {_tags-_CANON_TAGS}"
     # config-version stamp (audit)
     cfg["_stamp"] = {f: cfg[f].get("config_version") for f in _FILES}
     return cfg

@@ -42,7 +42,7 @@ region_slot_prior:
     South:
       usage_tags: [Daily]
       boosts: {rice_sambar_rasam: 0.5, poriyal: 0.3, curd_rice: 0.3}
-      overrides: {curd_rice: {usage_tags: [Weather_summer]}}
+      overrides: {curd_rice: {usage_tags: [Weather]}}  # RFC-KB-001 §4.1: normalized from Weather_summer (not a KB §R2 canonical tag)
     West:
       usage_tags: [Daily]
       boosts: {roti_bhakri_sabzi_dal: 0.4, varan_bhaat: 0.3}

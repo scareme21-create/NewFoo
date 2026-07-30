@@ -1,4 +1,5 @@
 """BASE score (sum of rule modules) x GAIN_Q15. Returns score + per-module breakdown (explainability)."""
+import re
 from . import reference as R
 
 # ---------- BASE modules: each (dish, theta) -> [0,1] (weather signed [-1,1]) ----------
@@ -60,6 +61,40 @@ def m_cadence(dish, th, k_weekend):
     if th.is_weekend: return -(1-c)*k_weekend
     return -(1-c)
 
+def _tok(s):
+    return frozenset(re.split(r"[-_]", s))
+
+def m_prior(dish, th, region_slot_prior):
+    """B8: PRIOR[zone][slot](x) — authored region x slot boosts (config/knowledge_base.yaml §R2,
+    RFC-KB-001 §3.2). Zone = th.region_zone, the household's pure LOCAL zone (already used by
+    m_palette's local term and engine.py's S4 carb-attach) — a pragmatic v1 choice, NOT D4's spec'd
+    blended `region` field (D1-D7 §4 line 142: zone(Q4) blended with zone(Q3) by `blend`), which has
+    never been built (m_weather doesn't key on any zone yet either). Founder decision (RFC-KB-001
+    §3.2): use the existing local field now; building the real blended `region` is deferred to its
+    own future RFC alongside the comfort_hero/m_weather consumer (KB-F12).
+    A token matches a dish when the token's words are ALL present in the dish's slug (whole-word
+    match on '-'/'_' splits — a raw substring check would wrongly match 'chila' inside 'enchilada').
+    Tokens describing a served-together combo (e.g. roti_sabzi_dal) have no single dish containing
+    every word, so they score 0 by construction — the catalogue predates this KB structure and
+    carries no meal-combo tag to match on instead.
+    usage_tags gate ONLY 'Weekend' (requires th.is_weekend, unless 'Daily' is also present);
+    Festival/Comfort/Recovery/Weather stay descriptive-only in v1 (deferred, KB-F10)."""
+    cell = region_slot_prior.get(th.slot, {}).get(th.region_zone)
+    if not cell: return 0.0
+    boosts = cell.get("boosts", {})
+    if not boosts: return 0.0
+    default_tags = cell.get("usage_tags", [])
+    overrides = cell.get("overrides", {})
+    dish_words = _tok(dish.slug)
+    total = 0.0
+    for token, boost in boosts.items():
+        tags = overrides.get(token, {}).get("usage_tags", default_tags)
+        if "Weekend" in tags and "Daily" not in tags and not th.is_weekend:
+            continue
+        if _tok(token) <= dish_words:
+            total += boost
+    return total
+
 def m_weather(dish, th, magnitude):
     """signed transient [-1,1]*magnitude applied. Resolves toward comfort tags."""
     we=set(dish.weather_affinity); rich = set(dish.richness)
@@ -87,6 +122,7 @@ def base_score(dish, th, cfg):
     parts["house"]  =W["W_HOUSE"]*m_household(dish,th)
     parts["weather"]=W["W_WEATHER"]*m_weather(dish,th,mag)
     parts["cadence"]=W["W_CADENCE"]*m_cadence(dish,th,cfg["base_weights"]["cadence"]["k_weekend"])
+    parts["prior"]  =m_prior(dish,th,cfg["knowledge_base"]["region_slot_prior"])
     # D2 effort module
     dish_effort=min((dish.total_mins or 0)/cfg["filters"]["T_CAP"],1.0)
     if th.time_route=="OUTSOURCE" or dish_effort<=th.effort_ceiling: m_eff=1.0

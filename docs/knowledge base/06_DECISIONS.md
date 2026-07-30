@@ -386,3 +386,68 @@ would actually consult this file at onboarding/GPS time; wiring it into `derivat
 `ghar_re/config.py`'s loaded-file list; city-name alias handling (e.g. spelling variants); the
 Delhi-NCR→`local_palette` 8-metro mapping (D4, independent of this file). Until that resolver exists,
 GPS-captured `city_tier` still resolves via the D-015 default (`tier2`, unchanged).
+
+## D-017 — RFC-KB-001: `region_slot_prior` (KB §R2) wired into BASE as `PRIOR[zone][slot](x)`
+
+**Date:** 2026-07-30 · **Area:** `ghar_re/scoring.py` (new `m_prior`), `ghar_re/config.py`,
+`config/knowledge_base.yaml` · **Status:** applied (`validate.py` 37→49/49)
+
+Audit item 6 (2026-07-29): `config/knowledge_base.yaml`'s `region_slot_prior` (D-011) was loaded and
+validated at startup but never read by scoring. This RFC builds that consumer — the first of KB's two
+still-unwired sections (the other, `comfort_hero`/`m_weather`, is separate, unstarted).
+
+**Revised once via a claude.ai-side spec review before being marked applied** — going forward the
+founder authors/corrects RFCs there (full cross-session context) and hands them to this CLI session
+for implementation; see the review's two real catches below.
+
+**Token matching (the real design gap the frozen spec didn't resolve):** checked against the live
+810-dish catalogue — about half of `region_slot_prior`'s boost tokens are a single dish name (`poha`,
+`idli`), the rest describe a meal eaten together (`roti_sabzi_dal`, `varan_bhaat`, ...) with no
+matching single dish — **the catalogue predates this KB structure** (founder-confirmed cause).
+Founder ruled out approximating those via `dish_category` (would guess at unstated intent) — resolved
+instead with a **whole-word subset match** (`token's words ⊆ dish.slug's words`, split on `-`/`_`):
+this makes the combo tokens resolve to 0 **by construction** (no dish's slug contains all of
+`roti`+`sabzi`+`dal`) without a hand-maintained skip-list, and self-corrects if the catalogue later
+gains a genuinely matching dish. A raw substring check would have been unsafe (`chila` is a substring
+of `chicken_enchilada`) — confirmed and avoided. Review catch #1 (§3.1): this makes PRIOR effectively
+a per-dish name boost for singleton tokens, which Core Spine §B8 explicitly says PRIOR is **not**
+("boosts on attributes... NOT per-dish weights"). Ratified as an accepted v1 data-shape reality (§R2
+is authored by name, not attribute) rather than silently violating §B8 — the real fix is re-keying
+§R2 to attributes, filed as `KB-F11` in the KB doc's own register (not just this RFC).
+
+**Zone = `th.region_zone`** (pure local zone) — **review catch #2**: the first pass justified this as
+"same regional resolution m_weather already uses," which was false — `m_weather` reads no zone at all
+today (a generic weather-affinity stub, confirmed by re-reading `scoring.py`). The frozen spec's actual
+named field for this class of resolution, D4's `region = zone(Q4) blended with zone(Q3) by blend`
+(D1-D7 §4 line 142, feeds "weather comfort-hero resolution" per §3's interface table), has never been
+built anywhere — `region_zone` is a different, already-legitimately-used thing (`m_palette`'s local
+term, `engine.py`'s S4 carb-attach fallback), not an invented field, but also not spec's blended
+`region`. Founder decision: use `region_zone` as a pragmatic v1 choice now rather than invent the
+categorical tie-break rule the spec doesn't specify; building the real blended field is deferred to
+`KB-F12`, likely paired with the `comfort_hero` work since both would be its first consumers.
+
+**No new weight** — the frozen formula adds `PRIOR[zone][slot](x)` directly (Core Spine line 288, no
+`W_PRIOR` in §B9's table); `knowledge_base.yaml`'s existing boost magnitudes are used as-is.
+
+**`usage_tags` gating (second founder decision):** only `Weekend` is gated (via the `is_weekend`
+context RFC-CADENCE-001 added) — a `Weekend`-only token applies solely on weekends. Every other tag
+(`Festival`/`Comfort`/`Recovery`/`Weather`) stays descriptive-only in v1, deferred to KB-F10 (KB doc
+register) — founder: "v2 or v3." Review catch #3 (§4.1): the transcribed config carried one
+non-canonical tag, `Weather_summer`, outside KB §R2's own {Daily, Weekend, Festival, Weather, Comfort,
+Recovery} set — normalized to `Weather` (config must stay a faithful derivative of the frozen KB, never
+a divergent source), and `ghar_re/config.py::_validate()` now asserts every `region_slot_prior`
+usage_tag is canonical at startup, so this can't silently re-drift.
+
+**Real, measured impact:** breakfast boosts fire correctly for all 5 zones sampled (Idli/Dosa +0.5,
+Upma +0.3, etc.); East-lunch `dal` (+0.3) and South-lunch `poriyal`/`curd_rice` (+0.3) also fire.
+**Disclosed limitation:** 5 of 15 zone×slot cells (North/West/Central-lunch, South/East-dinner)
+resolve to 0 for every dish today — both their boost tokens are combo-only, a real current KB/catalogue
+coverage gap, not a bug (KB-F11 is the real fix). Full `recommend()` check: 12/36 sampled
+household×slot×weekend combos changed output; the rest either hit an inert cell or the nudge didn't
+cross a rank boundary (same caveat RFC-PAIR-001 noted for its interim tier). Also found (and left
+inert, not fabricated): the KB seed's `misal`/`rajma` override entries carry `usage_tags` but no boost
+magnitude at all — a content gap in the frozen KB seed table itself.
+
+Filed as Core Spine `SP-F20`; KB doc register gains `KB-F10` (tag gating), `KB-F11` (re-key to
+attributes), `KB-F12` (build D4's real blended `region` field) — all OPEN, not "done" entries, per the
+KB doc's own convention of only listing OPEN/DEFERRED items.
