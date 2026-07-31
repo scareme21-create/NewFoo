@@ -10,7 +10,9 @@ script pulls the truth from Cloudinary and corrects the rows. Idempotent — saf
 when new dishes/images are added (it only UPDATEs matched hero rows). See PKB D-009.
 
 FIRST RUN (2026-07-28): 810/810 active dishes matched; 5 needed the ALIAS map below
-(spelling/punctuation variants); `hyderabadi_biryani_veg -> veg_biryani` is a best-guess.
+(spelling/punctuation variants); `hyderabadi_biryani_veg -> veg_biryani` was a best-guess,
+founder-CONFIRMED 2026-07-31 as the permanent mapping (no dedicated Hyderabadi-veg photo
+exists or is planned; the generic veg_biryani hero stands in for it). See PKB D-009.
 348 Cloudinary hero images belong to dishes not in the active catalogue (left untouched).
 
 Real uploads look like:  veg_spring_roll_indian_hero_01_qle8ab
@@ -52,14 +54,15 @@ HERO_SUFFIX = re.compile(r"_hero(?:_\d+)?(?:_[a-z0-9]+)?$", re.I)
 
 # Explicit aliases for the 5 dishes whose upload token differs from the snake_cased name
 # (spelling/punctuation variants; verified by hand against the Cloudinary listing). Maps
-# dish-name-token -> image-name-token. hyderabadi_biryani_veg is a BEST-GUESS (no dedicated
-# hyderabadi veg image exists; veg_biryani was otherwise orphaned) — founder may override.
+# dish-name-token -> image-name-token.
 ALIAS = {
     "parotta_kerala_tamil": "parotta_keralatamil",
     "thalipeeth_multi_grain": "thalipeeth_multigrain",
     "kadai_paneer": "kadhai_paneer",
     "chaas": "chaas_buttermilk",
-    "hyderabadi_biryani_veg": "veg_biryani",   # best-guess
+    # Founder-confirmed 2026-07-31 (was a best-guess): no dedicated Hyderabadi-veg photo
+    # exists; the generic veg_biryani hero is the permanent stand-in, not a placeholder to fix.
+    "hyderabadi_biryani_veg": "veg_biryani",
 }
 
 

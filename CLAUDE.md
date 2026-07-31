@@ -1,7 +1,7 @@
 # CLAUDE.md — Ghar (Foo'Foo')
 
-Operating instructions for Claude Code on this project. Keep this file lean
-(< 200 lines). It points to the authoritative specs; it never restates them.
+Operating instructions for Claude Code on this project. Keep this file lean (< 200 lines).
+It points to the authoritative specs; it never restates them.
 
 ## What this project is
 Ghar is a taste-and-indulgence-first Indian meal recommendation app (iOS +
@@ -11,29 +11,26 @@ non-technical solo founder — optimize for clarity and maintainability over
 cleverness. Another engineer, or another LLM, should understand the code fast.
 
 ## Repos & stack
-- `Ghar/Code/` = all running code: FastAPI (`ghar_api/`), frozen engine
-  (`ghar_re/`), config (`config/`), RFCs (`RFCs/`), migrations, and the Expo +
-  React Native + TypeScript frontend (`foofoo/`). This file lives at `Code/`.
-- `Ghar/Repo/` = Docs: frozen specs, Knowledge Base, research, roadmap.
+- Single repo `Ghar/Code/`: FastAPI (`ghar_api/`), frozen engine (`ghar_re/`),
+  config (`config/`), RFCs (`RFCs/`), migrations, the Expo + React Native +
+  TypeScript frontend (`foofoo/`), and docs incl. frozen specs (`docs/Repo
+  Docs/`, consolidated here 2026-07-31 — no separate repo, no `--add-dir`).
 - Backend: Supabase / Postgres · Images: Cloudinary · Builds: EAS.
 
 ## Environment constraints (important)
-- Runs under a **non-admin macOS account ("projects")**. Never use Homebrew or
-  admin/global installs. Use project-local npm deps and a Python venv only.
-- The founder **cannot locate hidden dotfiles**. Use visible filenames
-  (e.g. `ghar_settings.txt`, not `.env`). Never ask the founder to hand-edit
-  files inside hidden folders — you edit them.
-- Runtime settings come from environment variables, never hidden dotfiles:
-  `SUPABASE_DB_URL`, `GHAR_ENV` (local|prod), `GHAR_LOG_LEVEL`, `GHAR_LOG_DIR`,
-  `GHAR_LOG_RETENTION_DAYS`, `GHAR_LOG_CONSOLE`. Sensible defaults so the app runs
-  with none set. `GHAR_ENV` is the single dev-vs-prod switch (verbose error detail
-  locally; safe generic messages in prod).
-- Prefer terminal commands over VS Code GUI steps. When creating a file, give a
-  `cat > path << 'EOF'` block, not click-through instructions.
-- Start the API only with `./start.sh` (run from `Code/`). Never give or run a
-  raw `uvicorn` command.
-- Give exact commands, one step at a time, and pause for confirmation before the
-  next step.
+- Runs under a **non-admin macOS account ("projects")** — never Homebrew or
+  admin/global installs; project-local npm deps and a Python venv only.
+- The founder **cannot locate hidden dotfiles**. Use visible filenames (e.g.
+  `ghar_settings.txt`, not `.env`); never ask them to hand-edit hidden folders.
+- Runtime settings are env vars, never hidden dotfiles: `SUPABASE_DB_URL`,
+  `GHAR_ENV` (local|prod — the dev-vs-prod switch: verbose errors locally, safe
+  generic ones in prod), `GHAR_LOG_LEVEL/DIR/RETENTION_DAYS/CONSOLE`. Sensible
+  defaults so the app runs with none set.
+- Prefer terminal commands over VS Code GUI steps (`cat > path << 'EOF'`, not
+  click-through instructions). Start the API only with `./start.sh` (from
+  `Code/`) — never a raw `uvicorn` command.
+- Give exact commands, one step at a time, and pause for confirmation before
+  the next step.
 
 ## Think in features, then files
 Reason about the affected *feature* before the files:
@@ -56,25 +53,28 @@ do not invent business rules, do not infer behavior beyond what the specs define
 
 ## Source of truth — the frozen specs are authoritative
 Result of months of work; **frozen**. Reference them; never regenerate,
-paraphrase, or duplicate them. They live under `Ghar/Repo/Docs/` (folder-based;
-paths verified 2026-07-23):
-- RE Core Spine — `01 Recommendation Engine/ghar_re_v1_0_core_spine_FROZEN.md`
+paraphrase, or duplicate them. They live under `Code/docs/Repo Docs/`
+(folder-based; consolidated from the old `Ghar/Repo/Docs/` sibling repo
+2026-07-31 — paths verified same day):
+- RE Core Spine — `01 Recommendation Engine/ghar_re_v1_0_core_spine_FROZEN -- todo.md`
+  (the `-- todo` suffix is the founder's own file-tracking convention for
+  "carries pending register entries," not a sign the content is unfinished)
 - Derivation layer D1–D7 — `01 Recommendation Engine/ghar_re_v1_0_derivation_D1_D7_FROZEN.md`
+- Calibration matrix spec — `01 Recommendation Engine/ghar_calibration_matrix_spec_v1_FROZEN -- todo.md`
 - Knowledge Base — `02 Knwledge Base/ghar_knowledge_base_v0_2.md` (folder name is
   misspelled "Knwledge" on disk — that is the real path)
 - Locked catalogue — `05-2 Seeding Data/Data/ghar_dishes_catalogue_v1_LOCKED.csv`
-- Execution plan — `ghar_execution_roadmap_v1.md` (directly in `Docs/`)
+- Execution plan — `ghar_execution_roadmap_v1.md` (directly in `Repo Docs/`)
 - Config source-of-truth — the YAMLs in `Code/config/` (`base_weights`,
   `filters`, `pairing_rules`, `q15_weights`, `distance_weights`,
-  `derivation_params`, `weather_rules`). No `config/README.md` exists.
+  `derivation_params`, `weather_rules`, `knowledge_base`, `calibration`). No
+  `config/README.md` exists.
 - Logging & Observability Spec — `Code/docs/Code - Assisstance/ghar_logging_observability_spec_v1.md`
 - Error Handling & Resilience Spec — `Code/docs/Code - Assisstance/ghar_error_handling_resilience_spec_v1.md`
-  (these two currently sit under `Code/docs/`, not `Repo/Docs/`; move them to
-  `Repo/Docs/` for consistency if you prefer, and update these paths.)
 
-Because these live in the Docs repo, a Claude Code session launched from `Code/`
-must be given read access to `Ghar/Repo/` (e.g. `--add-dir`) — otherwise the
-"read the spec first" rule above cannot run. Verify/fix these paths on first use.
+Everything above now lives inside `Code/` — no second repo, no `--add-dir`
+needed. Verify/fix these paths on first use anyway (folders can still get
+reorganized by hand).
 
 ## Documentation has three roles (never create a second source of truth)
 1. **Specification** (the frozen docs above) — defines the system. Never
@@ -87,14 +87,12 @@ must be given read access to `Ghar/Repo/` (e.g. `--add-dir`) — otherwise the
 Implementation/operational docs may *link to* a spec; never restate its content.
 
 ## Project Knowledge Base (feature wiki)
-A living, non-coder-friendly knowledge base at `Code/docs/knowledge_base/` (see
-its `00_PKB_GUIDE.md`) — one page per
-feature, each covering: feature name, description, reason/algorithm used, UI/UX
-note, files impacted, DB tables impacted, classes/functions, and anything a new
-joiner needs. It documents how the code implements features and their impact /
-dependencies; it must **never** duplicate the frozen specs. It lives in the code
-repo so it updates in the same change as the code it describes. Update it
-whenever an implementation change affects its content — never as placeholders.
+A living, non-coder-friendly knowledge base at `Code/docs/knowledge base/` (see
+its `00_PKB_GUIDE.md`) — one page per feature: name, description, reason/algorithm
+used, UI/UX note, files/DB tables impacted, classes/functions, anything a new
+joiner needs. Documents how the code implements features and their impact/
+dependencies; **never** duplicates the frozen specs. Lives in the code repo so it
+updates in the same change as the code it describes — never as placeholders.
 
 ## When to create docs
 Create a document only when it becomes relevant. **No placeholder or empty
@@ -127,17 +125,13 @@ lives in the frozen spine; never add or change behavioral rules in code.
 
 ## Logging
 Per the Logging & Observability Spec; never restate it in code.
-- Every module: `logger = get_logger(__name__)` from the `ghar_logging` package
-  (named `ghar_logging`, NOT `logging` — that shadows the stdlib). Never `print()`;
-  never `logging.basicConfig()` or handler setup inside a module.
-- `logger.exception(...)` inside `except`, never `logger.error("failed")`.
-- Log successes and failures (START → SUCCESS/ERROR); aggregate batch work into one
-  summary line, never one line per row.
-- Never log secrets or PII — no `SUPABASE_DB_URL`, passwords, tokens, names, emails.
-  IDs and host names only.
-- Timestamps are IST; format, levels, categories, request-id, and retention are fixed
-  by the spec. Logs are ephemeral diagnostics — explainability and behavioural data
-  belong in the event tables, never in logs.
+- Every module: `logger = get_logger(__name__)` from `ghar_logging` (NOT stdlib
+  `logging`). Never `print()`, `logging.basicConfig()`, or per-module handler setup.
+- `logger.exception(...)` inside `except`, never `logger.error("failed")`. Log
+  START → SUCCESS/ERROR; aggregate batch work into one summary line, not per-row.
+- Never log secrets or PII (no DSN, passwords, tokens, names, emails) — IDs/hosts only.
+- Timestamps/format/levels/categories/request-id/retention are spec-fixed. Logs are
+  ephemeral diagnostics — explainability/behavioural data belongs in event tables.
 
 ## Error handling & resilience
 Per the Error Handling & Resilience Spec. Two principles govern everything:
@@ -151,13 +145,12 @@ Per the Error Handling & Resilience Spec. Two principles govern everything:
 - Validate input at the boundary (Pydantic) → 4xx; unexpected internal state → 5xx.
   Config, DB, and safety-cache presence are verified at startup; the app refuses to
   boot on failure. Startup fails hard; runtime contains.
-- Use the `GharError` hierarchy; central FastAPI handlers map type → response and log
-  once with `logger.exception` + the `request_id`. Never leak tracebacks or SQL to
-  clients. Never `except: pass`; catch only where recovery is possible, else bubble.
-- Every error carries a registered code (governed register — don't invent codes ad
-  hoc) and the `request_id`. No partial recommendations; wrap multi-step writes in a
-  transaction (no half-committed state). Retry transient errors only, bounded backoff,
-  never infinitely. An empty/thin candidate pool is a handled 200 outcome, not an error.
+- Use the `GharError` hierarchy; central FastAPI handlers map type → response, logging
+  once with `logger.exception` + `request_id`. Never leak tracebacks/SQL to clients;
+  never `except: pass` — catch only where recovery is possible, else bubble.
+- Every error carries a registered code (don't invent ad hoc) + `request_id`. No
+  partial recommendations; multi-step writes are one transaction. Retry transient
+  errors only, bounded backoff. An empty/thin pool is a handled 200, not an error.
 - Error paths must preserve the engine's deterministic contract.
 
 ## Database rules
@@ -168,24 +161,12 @@ Migrations are **immutable**: never edit an existing migration; create a new one
 for every schema change (001–031 frozen; new features start at 100+).
 
 ## Testing
-Two levels: **unit tests** for individual functions/modules (each D1–D7 derivation, each
-BASE scoring module, filters, config load/validate/freeze) and **integration tests** for
-cross-layer behaviour (onboarding → θ → filter → score → pair → assemble-7, API endpoints,
-the seed loader). Add fixed-input **regression tests** for the engine — deterministic
-output must not change on a refactor (see Recommendation engine).
-- **Safety rules** (allergen / Jain / veg-day / fasting / child / elder floors) are enforced
-  in code and covered by tests — never left to guidance alone, never weakened or skipped to
-  make a change pass.
-- **Cadence (founder-set):** run the relevant **unit** tests after each step — fast, and a
-  task isn't done until they pass with nothing previously green regressed. The heavier
-  **integration / regression / safety** suite runs before a commit that touches the engine
-  or shared logic (say it's running first); pure-UI commits skip it. **E2E / visual** runs
-  only on request. Never spin up the heavy suites on every small change.
-- If a change legitimately alters expected output, update the affected snapshot in the same
-  change and flag it for review; never edit a test only to silence a failure.
-- The authoritative required-test lists live in the specs (Error-Handling Spec §20, Logging
-  Spec §14, execution-roadmap Phase 4) and in `09_TESTING_STANDARDS.md` when earned — do not
-  restate them here.
+Unit + integration + fixed-input regression (the engine is deterministic — a refactor must
+prove byte-identical output, never assume it). Safety rules are enforced in code AND always
+tested, never left to guidance alone. Founder-set cadence: unit tests after each step;
+the full `validate.py` suite before a commit touching the engine/shared logic; E2E only on
+request. Full detail (where tests live, how to add one, the cadence rationale) is in
+`docs/knowledge base/09_TESTING_STANDARDS.md` — do not restate it here.
 
 ## Git
 You prepare and create commits on the founder's behalf. Before committing: verify the
@@ -202,7 +183,7 @@ follows these standards; and no conflict with a frozen spec remains.
 
 ## Keep the Project knowledge base in sync
 The Claude.ai Project holds copies of this file and
-`docs/knowledge_base/00_PKB_GUIDE.md` in its knowledge base — the chat side reads
+`docs/knowledge base/00_PKB_GUIDE.md` in its knowledge base — the chat side reads
 those copies, not the repo. The repo is authoritative. **Whenever you modify
 either file, end your response with a clear, explicit reminder that the founder
 must re-upload the changed file to the Project's knowledge base**, or the
@@ -210,10 +191,9 @@ chat-side copy will silently drift out of date.
 
 ## Change discipline
 - No engine or spec change without an RFC recorded in the relevant file's
-  Future/RFC register (per-file registers — no central ADR in v1).
+  Future/RFC register (per-file registers — no central ADR in v1). The Logging
+  and Resilience specs carry the same frozen-contract discipline (format,
+  levels, taxonomy, error codes, recovery rules) as the engine specs.
 - If a request conflicts with these standards, **explain the trade-off before
-  proceeding** — never silently violate them.
-- The Logging and Resilience specs carry frozen contracts (format, levels, taxonomy,
-  error codes, recovery rules). Changing a contract element goes through that spec's
-  Future/RFC register — same discipline as the engine specs.
-- These standards hold for the whole project unless the founder says otherwise.
+  proceeding** — never silently violate them. These standards hold for the
+  whole project unless the founder says otherwise.

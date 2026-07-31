@@ -1,0 +1,811 @@
+#,Dish Name,Cuisines,cuisine_group,hero_role,scope_tier,sig_score,band,evidence_confidence,coverage_confidence,owner,method,version,last_reviewed
+1,Butter Chicken,punjabi,north_indian,single,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+2,Dal Makhani,punjabi,north_indian,single,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+3,Sarson Ka Saag,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+4,Makki Ki Roti,punjabi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+5,Tandoori Chicken,punjabi,north_indian,dry,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+6,Paneer Tikka,punjabi,north_indian,snack,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+7,Amritsari Fish Fry,punjabi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+8,Chole,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+9,Rajma,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+10,Palak Paneer,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+11,Aloo Gobhi,punjabi,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+12,Paneer Butter Masala,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+13,Shahi Paneer,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+14,Chicken Tikka,punjabi,north_indian,dry,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+15,Seekh Kebab,punjabi,north_indian,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+16,Kadhi Pakora,punjabi,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+17,Aloo Paratha,punjabi,north_indian,support,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+18,Gobhi Paratha,punjabi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+19,Paneer Paratha,punjabi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+20,Naan,punjabi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+21,Garlic Naan,punjabi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+22,Kulcha,punjabi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+23,Lassi (Sweet),punjabi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+24,Lassi (Salted),punjabi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+25,Matar Paneer,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+26,Dal Tadka,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+27,Bhindi Masala,punjabi,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+28,Baingan Bharta,punjabi,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+29,Dum Aloo,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+30,Jeera Rice,punjabi,north_indian,support,indian_core,0.2,utility,Medium,Medium,Auto-derived,utility-name,sig_v1_draft,2026-06
+31,Pindi Chole,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+32,Chicken Curry,punjabi,north_indian,single,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+33,Keema Matar,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+34,Phulka,punjabi,north_indian,support,indian_core,0.2,utility,Medium,Medium,Auto-derived,utility-name,sig_v1_draft,2026-06
+35,Tawa Chicken,punjabi,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+36,Bhatura,delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+37,Bedmi Puri,delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+38,Aloo Sabzi (Delhi style),delhi,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+39,Dahi Bhalla,delhi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+40,Aloo Tikki,delhi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+41,Pav Bhaji (Delhi style),delhi,north_indian,standalone,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+42,Parantha (Plain),delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+43,Mooli Paratha,delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+44,Chur Chur Naan,delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+45,Chaat Papdi,delhi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+46,Kachori (Dal),delhi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+47,Bhel Puri,delhi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+48,Sev Puri,delhi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+49,Egg Bhurji,delhi,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+50,Egg Curry,delhi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+51,Mughlai Paratha,delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+52,Rabri Jalebi,delhi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+53,Kulfi Falooda,delhi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+54,Rumali Roti,delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+55,Nihari,mughlai,mughlai_nawabi,single,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+56,Mutton Korma,mughlai,mughlai_nawabi,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+57,Biryani (Mughlai Chicken),mughlai,mughlai_nawabi,standalone,indian_core,0.9,state_icon,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+58,Shami Kebab,mughlai,mughlai_nawabi,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+59,Mughlai Chicken,mughlai,mughlai_nawabi,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+60,Pasanda,mughlai,mughlai_nawabi,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+61,Mutton Rogan Josh,mughlai,mughlai_nawabi,single,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+62,Galouti Kebab,awadhi,mughlai_nawabi,dry,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+63,Kakori Kebab,awadhi,mughlai_nawabi,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+64,Lucknowi Biryani,awadhi,mughlai_nawabi,standalone,indian_core,0.9,state_icon,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+65,Tunday Kebab,awadhi,mughlai_nawabi,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+66,Chicken Stew (Awadhi),awadhi,mughlai_nawabi,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+67,Nahari Kulcha,awadhi,mughlai_nawabi,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+68,Sheermal,awadhi,mughlai_nawabi,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+69,Zarda,mughlai,mughlai_nawabi,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+70,Phirni,mughlai,mughlai_nawabi,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+71,Haleem,mughlai,mughlai_nawabi,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+72,Rezala,mughlai,mughlai_nawabi,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+73,Baida Roti,mughlai,mughlai_nawabi,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+74,Warqi Paratha,mughlai,mughlai_nawabi,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+75,Hyderabadi Chicken Biryani,hyderabadi,mughlai_nawabi,standalone,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+76,Hyderabadi Mutton Biryani,hyderabadi,mughlai_nawabi,standalone,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+77,Mirchi Ka Salan,hyderabadi,mughlai_nawabi,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+78,Double Ka Meetha,hyderabadi,mughlai_nawabi,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+79,Bagara Baingan,hyderabadi,mughlai_nawabi,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+80,Pathar Ka Gosht,hyderabadi,mughlai_nawabi,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+81,Lukhmi,hyderabadi,mughlai_nawabi,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+82,Khubani Ka Meetha,hyderabadi,mughlai_nawabi,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+83,Hyderabadi Marag,hyderabadi,mughlai_nawabi,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+84,Dalcha,hyderabadi,mughlai_nawabi,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+85,Osmania Biscuit,hyderabadi,mughlai_nawabi,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+86,Dum Ka Murgh,hyderabadi,mughlai_nawabi,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+87,Bagara Khana,hyderabadi,mughlai_nawabi,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+88,Hyderabadi Egg Biryani,hyderabadi,mughlai_nawabi,standalone,indian_core,0.9,state_icon,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+89,Irani Chai,hyderabadi,mughlai_nawabi,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+90,Tahari,hyderabadi,mughlai_nawabi,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+91,Qubani Ka Meetha,hyderabadi,mughlai_nawabi,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+92,Achari Gosht,hyderabadi,mughlai_nawabi,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+93,Masala Dosa,udupi,south_indian,standalone,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+94,Plain Dosa,udupi,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+95,Idli,tamil,south_indian,standalone,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+96,Sambar,tamil,south_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+97,Rasam,tamil,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+98,Coconut Chutney,tamil,south_indian,accompaniment,indian_core,0.2,utility,Medium,Medium,Auto-derived,utility-name,sig_v1_draft,2026-06
+99,Medu Vada,tamil,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+100,Uttapam,tamil,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+101,Pongal (Ven),tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+102,Pongal (Sweet),tamil,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+103,Curd Rice,tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+104,Lemon Rice,tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+105,Tamarind Rice,tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+106,Tomato Rice,tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+107,Kootu,tamil,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+108,Poriyal,tamil,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+109,Avial,tamil,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+110,Kuzhambu (Vathal),tamil,south_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+111,Payasam (Semiya),tamil,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+112,Appam,tamil,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+113,Rasam Vada,tamil,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+114,Thali Meals (South Indian),tamil,south_indian,standalone,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+115,Chicken Chettinad,chettinad,south_indian,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+116,Chettinad Egg Curry,chettinad,south_indian,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+117,Paniyaram,tamil,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+118,Murukku,tamil,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+119,Kothu Parotta,tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+120,Parotta (Kerala/Tamil),tamil,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+121,Filter Coffee,tamil,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+122,Sundal,tamil,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+123,Kerala Fish Curry,kerala,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+124,Appam with Stew,kerala,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+125,Puttu,kerala,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+126,Kadala Curry,kerala,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+127,Fish Molee,kerala,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+128,Kerala Prawn Curry,kerala,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+129,Avial (Kerala),kerala,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+130,Olan,kerala,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+131,Parippu Curry,kerala,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+132,Banana Chips,kerala,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+133,Sadya Thali,kerala,south_indian,standalone,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+134,Kerala Parotta,kerala,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+135,Beef Fry (Kerala),kerala,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+136,Payasam (Ada),kerala,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+137,Palada Payasam,kerala,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+138,Malabar Biryani,malabar,south_indian,standalone,indian_core,0.9,state_icon,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+139,Pathiri,malabar,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+140,Unniyappam,kerala,south_indian,accompaniment,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+141,Erissery,kerala,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+142,Mutta Curry,kerala,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+143,Bisi Bele Bath,karnataka,south_indian,standalone,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+144,Ragi Mudde,karnataka,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+145,Neer Dosa,mangalorean,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+146,Jolada Rotti,karnataka,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+147,Chitranna,karnataka,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+148,Set Dosa,udupi,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+149,Goli Baje,mangalorean,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+150,Akki Rotti,karnataka,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+151,Mangalorean Fish Gassi,mangalorean,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+152,Kori Rotti,mangalorean,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+153,Mysore Pak,karnataka,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+154,Obbattu,karnataka,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+155,Vangi Bath,karnataka,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+156,Kesari Bath,karnataka,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+157,Saaru,karnataka,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+158,Machher Jhol,bengali,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+159,Shorshe Ilish,bengali,east_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+160,Aloo Posto,bengali,east_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+161,Luchi,bengali,east_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+162,Cholar Dal,bengali,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+163,Kosha Mangsho,bengali,east_indian,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+164,Mishti Doi,bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+165,Sandesh,bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+166,Rasgulla,bengali,east_indian,accompaniment,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+167,Begun Bhaja,bengali,east_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+168,Chingri Malai Curry,bengali,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+169,Doi Maach,bengali,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+170,Shukto,bengali,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+171,Macher Kalia,bengali,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+172,Pitha (Patishapta),bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+173,Ghugni,bengali,east_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+174,Mochar Ghonto,bengali,east_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+175,Aam Doi,bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+176,Steamed Rice,bengali,east_indian,support,indian_core,0.2,utility,Medium,Medium,Auto-derived,utility-name,sig_v1_draft,2026-06
+177,Muri Ghonto,bengali,east_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+178,Vada Pav,maharashtrian,west_indian,snack,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+179,Misal Pav,maharashtrian,west_indian,standalone,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+180,Puran Poli,maharashtrian,west_indian,accompaniment,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+181,Thalipeeth,maharashtrian,west_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+182,Sabudana Khichdi,maharashtrian,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+183,Poha,maharashtrian,west_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+184,Usal,maharashtrian,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+185,Bhakri,maharashtrian,west_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+186,Pav Bhaji,maharashtrian,west_indian,standalone,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+187,Batata Vada,maharashtrian,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+188,Bharli Vangi,maharashtrian,west_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+189,Sol Kadhi,maharashtrian,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+190,Amti,maharashtrian,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+191,Kombdi Vade (Malvani),malvani,west_indian,standalone,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+192,Tambda Rassa,kolhapuri,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+193,Pandhra Rassa,kolhapuri,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+194,Modak,maharashtrian,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+195,Shrikhand,maharashtrian,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+196,Ukdiche Modak,maharashtrian,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+197,Kothimbir Vadi,maharashtrian,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+198,Dhokla,gujarati,west_indian,snack,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+199,Thepla,gujarati,west_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+200,Undhiyu,gujarati,west_indian,single,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+201,Khandvi,gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+202,Fafda Jalebi,gujarati,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+203,Dal Dhokli,gujarati,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+204,Gujarati Kadhi,gujarati,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+205,Sev Tamatar,gujarati,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+206,Handvo,gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+207,Patra,gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+208,Basundi,gujarati,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+209,Gathiya,gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+210,Mohanthal,gujarati,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+211,Khakhra,gujarati,west_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+212,Aam Shrikhand,gujarati,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+213,Rotla,gujarati,west_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+214,Methi Na Gota,gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+215,Khichu,gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+216,Muthiya,gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+217,Goan Fish Curry,goan,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+218,Vindaloo (Pork),goan,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+219,Xacuti (Chicken),goan,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+220,Bebinca,goan,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+221,Sorpotel,goan,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+222,Ros Omelette,goan,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+223,Fish Recheado,goan,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+224,Pao (Goan Bread),goan,west_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+225,Prawn Balchao,goan,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+226,Goan Prawn Curry,goan,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+227,Chicken Cafreal,goan,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+228,Sannas,goan,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+229,Samosa,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+230,Kathi Roll,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+231,Pakora (Mixed Veg),street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+232,Pani Puri,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+233,Bread Pakora,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+234,Chole Tikki,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+235,Ragda Pattice,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+236,Momos (Steamed Veg),indian_tibetan,chinese_asian,snack,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+237,Momos (Chicken),indian_tibetan,chinese_asian,snack,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+238,Fried Momos,indian_tibetan,chinese_asian,snack,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+239,Dosa (Street Style),street_food_generic,street_food,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+240,Egg Roll,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+241,Jalebi,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+242,Gulab Jamun,street_food_generic,street_food,accompaniment,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+243,Gajar Ka Halwa,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+244,Hakka Noodles,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+245,Veg Fried Rice,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+246,Manchurian (Veg),indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+247,Chilli Chicken,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+248,Chilli Paneer,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+249,Manchow Soup (Veg),indo_chinese,chinese_asian,accompaniment,indianised_daily,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+250,Spring Roll,indo_chinese,chinese_asian,snack,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+251,Chicken Fried Rice,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+252,Chicken Manchurian,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+253,Paneer 65,indo_chinese,chinese_asian,snack,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+254,Honey Chilli Potato,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+255,Schezwan Noodles,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+256,Paneer Chilli Dry,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+257,Dragon Chicken,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+258,Dal Baati,rajasthani,north_indian,standalone,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+259,Churma,rajasthani,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+260,Laal Maas,rajasthani,north_indian,single,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+261,Gatte Ki Sabzi,rajasthani,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+262,Ker Sangri,rajasthani,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+263,Pyaaz Ki Kachori,rajasthani,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+264,Achari Paneer,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+265,Papad Ki Sabzi,rajasthani,north_indian,liquid,indian_core,0.2,utility,Medium,Medium,Auto-derived,utility-name,sig_v1_draft,2026-06
+266,Bajra Roti,rajasthani,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+267,Barfi (Kaju),street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+268,Pasta Arrabiata,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+269,Margherita Pizza,italian,italian,support,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+270,Pasta Alfredo,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+271,Garlic Bread,italian,italian,support,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+272,Bruschetta,italian,italian,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+273,Grilled Chicken,continental,continental,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+274,Caesar Salad,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+275,Mushroom Soup,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+276,French Fries,continental,continental,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+277,Grilled Sandwich,continental,continental,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+278,Paneer Steak,continental,continental,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+279,Tomato Soup,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+280,Veg Burger,continental,continental,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+281,Maggi Noodles,continental,continental,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+282,Chicken Burger,continental,continental,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+283,Rogan Josh,kashmiri,north_indian,single,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+284,Dum Aloo (Kashmiri),kashmiri,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+285,Yakhni,kashmiri,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+286,Kahwa,kashmiri,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+287,Noon Chai,kashmiri,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+288,Gushtaba,kashmiri,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+289,Modur Pulao,kashmiri,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+290,Haak (Kashmiri Greens),kashmiri,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+291,Bhakarwadi,maharashtrian,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+292,Gongura Chicken,andhra,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+293,Pulihora,andhra,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+294,Gutti Vankaya,andhra,south_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+295,Andhra Chicken Curry,andhra,south_indian,single,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+296,Boti Kebab,mughlai,mughlai_nawabi,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+297,Cham Cham,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+298,Sakinalu,telangana,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+299,Natu Kodi Pulusu,andhra,south_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+300,Litti Chokha,bihari,north_indian,standalone,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+301,Sattu Paratha,bihari,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+302,Thekua,bihari,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+303,Dal Pitha,bihari,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+304,Chana Ghugni,bihari,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+305,Chapli Kebab,mughlai,mughlai_nawabi,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+306,Koki,sindhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+307,Poha Jalebi (Indori),indori,central_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+308,Bhutte Ka Kees,indori,central_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+309,Parsi Dhansak,parsi,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+310,Stuffed Capsicum,punjabi,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+311,Chicken Changezi,delhi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+312,Mix Veg,punjabi,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+313,Chicken Soup,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+314,Chikki (Peanut),street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+315,Dabeli,kutchi,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+316,Onion Dosa,tamil,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+317,Ghee Roast Dosa,udupi,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+318,Mysore Masala Dosa,karnataka,south_indian,standalone,indian_core,1.0,national_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+319,Dal Pakwan,sindhi,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+320,Rava Upma,tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+321,Idiyappam,kerala,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+322,Kerala Egg Roast,kerala,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+323,Thoran (Cabbage),kerala,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+324,Meen Pollichathu,kerala,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+325,Manga Curry,kerala,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+326,Vazhakka Bajji,tamil,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+327,Vengaya Sambar,tamil,south_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+328,Bombay Sandwich,maharashtrian,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+329,Kolkata Biryani,bengali,east_indian,standalone,indian_core,0.9,state_icon,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+330,Chingri Bhaja,bengali,east_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+331,Posto Bora,bengali,east_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+332,Dhokar Dalna,bengali,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+333,Chanar Dalna,bengali,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+334,Jhalmuri,bengali,east_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+335,Payesh,bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+336,Telebhaja Platter,bengali,east_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+337,Aamti (Kokum),maharashtrian,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+338,Pithla,maharashtrian,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+339,Matki Usal,maharashtrian,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+340,Aamras,maharashtrian,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+341,Chakli,maharashtrian,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+342,Sabudana Vada,maharashtrian,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+343,Kolhapuri Misal,kolhapuri,west_indian,standalone,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+344,Daulat Ki Chaat,delhi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+345,Khichu (Papdi No Lot),gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+346,Lilva Kachori,gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+347,Dudhi Halwa,gujarati,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+348,Chicken Korma,mughlai,mughlai_nawabi,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+349,Egg Fried Rice,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+350,Ghevar,rajasthani,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+351,Kathi Kebab Wrap,mughlai,mughlai_nawabi,snack,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+352,Gongura Pachadi,andhra,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+353,Mutton Nihari,delhi,north_indian,single,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+354,Sheermal with Nihari,awadhi,mughlai_nawabi,standalone,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+355,Gujarati Dal,gujarati,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+356,Biryani Rice (Plain),hyderabadi,mughlai_nawabi,standalone,indian_core,0.9,state_icon,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+357,Hot and Sour Soup,indo_chinese,chinese_asian,accompaniment,indianised_daily,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+358,Hyderabadi Kheer,hyderabadi,mughlai_nawabi,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+359,Kheer,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+360,Ras Malai,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+361,Sohan Halwa,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+362,Kulfi (Malai),street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+363,Hyderabadi Haleem,hyderabadi,mughlai_nawabi,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+364,Hyderabadi Keema Samosa,hyderabadi,mughlai_nawabi,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+365,Hyderabadi Khichdi,telangana,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+366,Aloo Chaat,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+367,Papdi Chaat,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+368,Imarti,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+369,Crispy Corn,indo_chinese,chinese_asian,snack,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+370,Veg Manchow Soup,indo_chinese,chinese_asian,accompaniment,indianised_daily,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+371,Chicken Lollipop,indo_chinese,chinese_asian,snack,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+372,Chilli Fish,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+373,Chicken 65,indo_chinese,chinese_asian,snack,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+374,Tahiri,up,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+375,Khichdi,up,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+376,Puri,up,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+377,Aloo Puri,up,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+378,Baati Chokha,up,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+379,Goan Sausage Pulao,goan,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+380,Chicken Xacuti,goan,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+381,Fried Bombil,goan,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+382,Ambot Tik,goan,west_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+383,Feni Spiked Cashew Curry,goan,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+384,Kachhi Haldi Ki Sabzi,rajasthani,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+385,Makhaniya Lassi,rajasthani,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+386,Methi Bajra Puri,rajasthani,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+387,Jonna Rotte,telangana,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+388,Nadru Yakhni,kashmiri,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+389,Goshtaba,kashmiri,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+390,Kashmiri Pulao,kashmiri,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+391,Pepper Chicken,tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+392,Kozhi Varuval,tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+393,Thayir Vadai,tamil,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+394,Vendakkai Poriyal,tamil,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+395,Paruppu Rasam,tamil,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+396,Keerai Masiyal,tamil,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+397,Mor Kuzhambu,tamil,south_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+398,Bisi Bele Bath Mix Veg,karnataka,south_indian,standalone,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+399,Kerala Chicken Curry,kerala,south_indian,single,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+400,Pazhampori,kerala,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+401,Egg Podimas,tamil,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+402,Aloo Dum (Bengali),bengali,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+403,Macher Matha Diye Moong Dal,bengali,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+404,Chhanar Jilipi,bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+405,Tok Dal,bengali,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+406,Chingri Cutlet,bengali,east_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+407,Masala Bhaat,maharashtrian,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+408,Kadhai Chicken,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+409,Thalipeeth (Multi-grain),maharashtrian,west_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+410,Kolambi Bhaat,malvani,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+411,Solkadhi,maharashtrian,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+412,Kadhai Paneer,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+413,Patra Ni Machhi,parsi,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+414,Salli Boti,parsi,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+415,Akuri,parsi,west_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+416,Butter Naan,delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+417,Stuffed Naan (Paneer),delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+418,Chicken Malai Tikka,delhi,north_indian,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+419,Tandoori Paneer Tikka,delhi,north_indian,dry,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+420,Chana Chaat,delhi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+421,Shahi Tukda,delhi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+422,Aloo Chhole,delhi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+423,Paneer Bhurji,delhi,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+424,Tandoori Roti,delhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+425,Hyderabadi Mirchi Bajji,hyderabadi,mughlai_nawabi,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+426,Andhra Prawn Fry,andhra,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+427,Pesarattu Upma,andhra,south_indian,standalone,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+428,Bobbatlu,andhra,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+429,Pachi Pulusu,andhra,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+430,Laccha Paratha,punjabi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+431,Mag Ni Dal,gujarati,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+432,Veg Club Sandwich,continental,continental,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+433,Malai Kofta,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+434,Masala Omelette,street_food_generic,street_food,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+435,Boiled Egg,street_food_generic,street_food,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+436,Chai,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+437,Kadai Paneer,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+438,Chaas,gujarati,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+439,Hyderabadi Biryani (Veg),hyderabadi,mughlai_nawabi,standalone,indian_core,0.9,state_icon,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+440,Pasta Carbonara,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+441,Gnocchi in Tomato Sauce,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+442,Ravioli (Spinach Ricotta),italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+443,Arancini,italian,italian,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+444,Frittata,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+445,Cannoli,italian,italian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+446,Gelato,italian,italian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+447,Panini (Grilled Veg),italian,italian,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+448,Fettuccine Alfredo,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+449,Cacio e Pepe,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+450,Pasta Pomodoro,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+451,Panzanella,italian,italian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+452,Spaghetti Bolognese,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+453,Italian Meatballs,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+454,Chicken Parmesan,italian,italian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+455,Tortellini Soup,italian,italian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+456,Panini (Chicken),italian,italian,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+457,Insalata Mista,italian,italian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+458,Minestrone Soup,italian,italian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+459,Focaccia,italian,italian,support,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+460,Ciabatta,italian,italian,support,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+461,Caprese Salad,italian,italian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+462,Affogato,italian,italian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+463,Tiramisu,italian,italian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+464,Marinara Breadsticks,italian,italian,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+465,Cream of Tomato Soup,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+466,Broccoli Soup,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+467,French Onion Soup,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+468,Corn Chowder,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+469,Greek Salad,mediterranean,mediterranean,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+470,Coleslaw,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+471,Garden Salad,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+472,Pasta Salad,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+473,Mashed Potatoes,continental,continental,dry,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+474,Mac and Cheese,continental,continental,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+475,Nachos with Salsa,mexican,mexican,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+476,Chicken Steak,continental,continental,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+477,Fish and Chips,continental,continental,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+478,Lamb Chops,continental,continental,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+479,Chicken Nuggets,continental,continental,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+480,Potato Wedges,continental,continental,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+481,Onion Rings,continental,continental,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+482,Waffles,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+483,Quiche (Vegetable),continental,continental,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+484,Scrambled Eggs on Toast,continental,continental,dry,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+485,French Omelette,continental,continental,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+486,Chicken Wrap,continental,continental,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+487,Pancakes,continental,continental,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+488,Malpua,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+489,Chilli Garlic Noodles,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+490,Veg Crispy,indo_chinese,chinese_asian,snack,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+491,Burnt Garlic Fried Rice,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+492,Paneer Chilli Gravy,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+493,Mushroom Chilli,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+494,Baby Corn Manchurian,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+495,Egg Chilli,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+496,Chicken Schezwan Noodles,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+497,Dragon Prawns,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+498,Prawn Hakka Noodles,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+499,American Chop Suey,indo_chinese,chinese_asian,standalone,indianised_daily,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+500,Veg Manchurian Dry,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+501,Mawa Kachori,rajasthani,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+502,Wonton Soup,chinese_authentic,chinese_asian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+503,Dim Sum (Veg),chinese_authentic,chinese_asian,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+504,Szechuan Chicken,chinese_authentic,chinese_asian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+505,Kung Pao Chicken,chinese_authentic,chinese_asian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+506,Sweet and Sour Chicken,chinese_authentic,chinese_asian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+507,Mapo Tofu,chinese_authentic,chinese_asian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+508,Steamed Bao (Veg),chinese_authentic,chinese_asian,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+509,Chicken Satay,chinese_authentic,chinese_asian,dry,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+510,Vegetable Stir Fry,chinese_authentic,chinese_asian,dry,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+511,Noodle Soup,chinese_authentic,chinese_asian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+512,Egg Drop Soup,chinese_authentic,chinese_asian,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+513,Szechuan Fried Rice,chinese_authentic,chinese_asian,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+514,Bread Omelette,street_food_generic,street_food,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+515,Corn Chaat,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+516,Raj Kachori,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+517,Matar Chaat,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+518,Hara Bhara Kebab,street_food_generic,street_food,snack,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+519,Paneer Tikka Roll,street_food_generic,street_food,snack,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+520,Masala Papad,street_food_generic,street_food,snack,indian_core,0.2,utility,Medium,Medium,Auto-derived,utility-name,sig_v1_draft,2026-06
+521,Aloo Bonda,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+522,Veg Cutlet,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+523,Toast Sandwich,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+524,Keema Samosa,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+525,Chicken Roll (Kolkata),street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+526,Mutton Roll,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+527,Fish Fry (Street Style),street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+528,Egg Paratha,street_food_generic,street_food,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+529,Egg Bhurji Pav,street_food_generic,street_food,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+530,Omelette Pav,street_food_generic,street_food,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+531,Boiled Egg Chaat,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+532,Kulfi (Paan),street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+533,Balushahi,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+534,Gujiya,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+535,Meen Kulambu,tamil,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+536,Methi Matar Malai,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+537,Mirchi Vada,rajasthani,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+538,Thandai,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+539,Fruit Chaat,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+540,Falooda,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+541,Tandoori Momos,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+542,Missi Roti,punjabi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+543,Kurkure Bhindi,street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+544,Bhutta (Roasted Corn),street_food_generic,street_food,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+545,Miso Soup,japanese,japanese,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+546,Ramen (Chicken),japanese,japanese,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+547,Tempura (Veg),japanese,japanese,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+548,Sushi (Veg Roll),japanese,japanese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+549,Edamame,japanese,japanese,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+550,Teriyaki Chicken,japanese,japanese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+551,Gyoza,japanese,japanese,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+552,Katsu Curry,japanese,japanese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+553,Yakitori,japanese,japanese,dry,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+554,Japanese Fried Rice,japanese,japanese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+555,Udon Noodles,japanese,japanese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+556,Onigiri,japanese,japanese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+557,Chicken Karaage,japanese,japanese,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+558,Okonomiyaki,japanese,japanese,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+559,Mochi,japanese,japanese,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+560,Pad Thai (Veg),thai,thai,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+561,Green Curry (Veg),thai,thai,single,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+562,Red Curry (Chicken),thai,thai,single,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+563,Tom Yum Soup (Prawn),thai,thai,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+564,Tom Kha Gai,thai,thai,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+565,Thai Fried Rice (Chicken),thai,thai,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+566,Som Tam,thai,thai,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+567,Thai Basil Chicken,thai,thai,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+568,Pad See Ew,thai,thai,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+569,Massaman Curry,thai,thai,single,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+570,Thai Fish Cakes,thai,thai,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+571,Mango Sticky Rice,thai,thai,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+572,Kimchi Fried Rice,korean,korean,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+573,Tteokbokki,korean,korean,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+574,Japchae,korean,korean,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+575,Korean Fried Chicken,korean,korean,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+576,Bulgogi,korean,korean,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+577,Bibimbap (Veg),korean,korean,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+578,Bibimbap (Chicken),korean,korean,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+579,Dakgalbi,korean,korean,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+580,Gyeran Mari,korean,korean,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+581,Korean Corn Cheese,korean,korean,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+582,Pho (Chicken),vietnamese,vietnamese,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+583,Banh Mi (Pork),vietnamese,vietnamese,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+584,Vietnamese Spring Roll (Fresh),vietnamese,vietnamese,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+585,Banh Xeo,vietnamese,vietnamese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+586,Bun Cha,vietnamese,vietnamese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+587,Vietnamese Coffee,vietnamese,vietnamese,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+588,Tofu Pho,vietnamese,vietnamese,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+589,Com Tam,vietnamese,vietnamese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+590,Hummus,middle_eastern_generic,middle_eastern,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+591,Falafel,middle_eastern_generic,middle_eastern,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+592,Shawarma (Chicken),middle_eastern_generic,middle_eastern,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+593,Tabbouleh,lebanese,middle_eastern,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+594,Baba Ganoush,middle_eastern_generic,middle_eastern,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+595,Pita Bread,middle_eastern_generic,middle_eastern,support,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+596,Fattoush,lebanese,middle_eastern,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+597,Kofta Kebab,middle_eastern_generic,middle_eastern,dry,experimental,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+598,Chicken Shawarma Plate,middle_eastern_generic,middle_eastern,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+599,Stuffed Grape Leaves,middle_eastern_generic,middle_eastern,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+600,Chicken Tacos,mexican,mexican,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+601,Chicken Burrito,mexican,mexican,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+602,Quesadilla (Veg),mexican,mexican,snack,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+603,Guacamole,mexican,mexican,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+604,Bean Burrito,mexican,mexican,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+605,Mexican Rice,mexican,mexican,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+606,Chicken Enchilada,mexican,mexican,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+607,Churros,mexican,mexican,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+608,Khow Suey,burmese,burmese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+609,Mohinga,burmese,burmese,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+610,Burmese Tea Leaf Salad,burmese,burmese,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+611,Shan Noodles,burmese,burmese,standalone,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+612,Burmese Samosa Soup,burmese,burmese,accompaniment,experimental,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+613,Ema Datshi,bhutanese,bhutanese,single,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+614,Kewa Datshi,bhutanese,bhutanese,single,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+615,Phaksha Paa,bhutanese,bhutanese,single,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+616,Jasha Maroo,bhutanese,bhutanese,liquid,experimental,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+617,Masor Tenga,assamese,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+618,Aloo Pitika,assamese,east_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+619,Khar,assamese,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+620,Duck Curry (Assamese),assamese,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+621,Pork with Bamboo Shoot,assamese,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+622,Ou Tenga Fish Curry,assamese,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+623,Til Pitha,assamese,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+624,Kumura Khar,assamese,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+625,Bora Saul Rice,assamese,east_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+626,Narikol Laru,assamese,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+627,Smoked Pork with Bamboo Shoot,naga,northeast_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+628,Naga Pork Curry,naga,northeast_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+629,Axone Chutney,naga,northeast_indian,accompaniment,indian_core,0.2,utility,Medium,Medium,Auto-derived,utility-name,sig_v1_draft,2026-06
+630,Raja Mirchi Chutney,naga,northeast_indian,accompaniment,indian_core,0.2,utility,Medium,Medium,Auto-derived,utility-name,sig_v1_draft,2026-06
+631,Galho,naga,northeast_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+632,Anishi Curry,naga,northeast_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+633,Naga Fish Curry,naga,northeast_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+634,Smoked Chicken (Naga),naga,northeast_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+635,Eromba,manipuri,northeast_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+636,Singju,manipuri,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+637,Kangshoi,manipuri,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+638,Chamthong,manipuri,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+639,Paknam,manipuri,northeast_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+640,Gundruk Soup,sikkimese,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+641,Sel Roti,sikkimese,northeast_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+642,Chhurpi Soup,sikkimese,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+643,Kinema Curry,sikkimese,northeast_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+644,Phagshapa,sikkimese,northeast_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+645,Jadoh,meghalayan,northeast_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+646,Tungrymbai,meghalayan,northeast_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+647,Dohneiiong,meghalayan,northeast_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+648,Nakham Bitchi,meghalayan,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+649,Bai,mizo,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+650,Sawhchiar,mizo,northeast_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+651,Koat Pitha,mizo,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+652,Thukpa (Arunachali),arunachali,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+653,Pika Pila,arunachali,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+654,Lukter,arunachali,northeast_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+655,Mui Borok,tripuri,northeast_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+656,Berma,tripuri,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+657,Wahan Mosdeng,tripuri,northeast_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+658,Dalma,odia,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+659,Pakhala Bhaat,odia,east_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+660,Chhena Poda,odia,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+661,Rasabali,odia,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+662,Santula,odia,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+663,Machha Besara,odia,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+664,Saga Bhaja,odia,east_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+665,Enduri Pitha,odia,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+666,Khaja (Odia),odia,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+667,Machha Jhola,odia,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+668,Kosha Murgi,bengali,east_indian,liquid,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+669,Daab Chingri,bengali,east_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+670,Ilish Bhaja,bengali,east_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+671,Fish Chop,bengali,east_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+672,Prawn Malaikari,bengali,east_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+673,Mutton Chaap,bengali,east_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+674,Kolkata Chicken Roll,bengali,east_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+675,Kolkata Fish Fry,bengali,east_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+676,Labra,bengali,east_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+677,Narkel Naru,bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+678,Sondesh (Nolen Gur),bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+679,Pantua,bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+680,Rajbhog,bengali,east_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+681,Shukni,bengali,east_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+682,Chholar Dal with Luchi,bengali,east_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+683,Bhopali Gosht Korma,madhya_pradesh,central_indian,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+684,Bhopali Biryani,madhya_pradesh,central_indian,standalone,indian_core,0.9,state_icon,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+685,Daal Bafla,madhya_pradesh,central_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+686,Mawa Bati,madhya_pradesh,central_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+687,Bhopali Kebab,madhya_pradesh,central_indian,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+688,Chakki Ki Shaak,madhya_pradesh,central_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+689,Shahi Shikanji,madhya_pradesh,central_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+690,Indori Namkeen,indori,central_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+691,Garadu Chaat,indori,central_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+692,Khopra Patties,indori,central_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+693,Shikanji (Indori),indori,central_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+694,Indori Poha,indori,central_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+695,Fara,chhattisgarhi,central_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+696,Muthiya (CG),chhattisgarhi,central_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+697,Bore Baasi,chhattisgarhi,central_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+698,Aamat,chhattisgarhi,central_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+699,Chila (CG),chhattisgarhi,central_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+700,Angakar Roti,chhattisgarhi,central_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+701,Dubki Kadhi,chhattisgarhi,central_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+702,Bhutte Ka Kees (Indori),indori,central_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+703,Gongura Mutton,andhra,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+704,Punugulu,andhra,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+705,Royyala Iguru,andhra,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+706,Chepala Pulusu,andhra,south_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+707,Natukodi Fry,andhra,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+708,Dappalam,andhra,south_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+709,Uggani,andhra,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+710,Gavvalu,andhra,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+711,Ariselu,andhra,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+712,Sakinalu (Telangana),telangana,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+713,Murgh Musallam,mughlai,mughlai_nawabi,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+714,Mutton Biryani (Lucknowi),awadhi,mughlai_nawabi,standalone,indian_core,0.9,state_icon,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+715,Paneer Do Pyaza,punjabi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+716,Bellam Garelu,andhra,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+717,Pootharekulu,andhra,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+718,Borugu Undalu,andhra,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+719,Mamsam Pulusu,andhra,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+720,Pesarattu MLC,andhra,south_indian,standalone,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+721,Chettinad Fish Curry,chettinad,south_indian,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+722,Chettinad Mutton,chettinad,south_indian,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+723,Athirasam,chettinad,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+724,Kavuni Arisi,chettinad,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+725,Chicken Sukka (Chettinad),chettinad,south_indian,standalone,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+726,Chicken Ghee Roast,mangalorean,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+727,Prawn Sukka,mangalorean,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+728,Pundi Curry,mangalorean,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+729,Mangalore Buns,mangalorean,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+730,Mushroom Ghee Roast,mangalorean,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+731,Rava Idli,udupi,south_indian,standalone,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+732,Saagu,udupi,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+733,Uddina Vada (Udupi),udupi,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+734,Meen Mappas,malabar,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+735,Irachi Stew,malabar,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+736,Pathiri (Malabar),malabar,south_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+737,Koottu Curry,kerala,south_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+738,Theeyal,kerala,south_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+739,Chakka Pradhaman,kerala,south_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+740,Meen Varuthathu,kerala,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+741,Lyodur Tschaman,kashmiri,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+742,Rishta,kashmiri,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+743,Aab Gosht,kashmiri,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+744,Tchok Wangan,kashmiri,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+745,Rajasthani Pyaaz Kachori,rajasthani,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+746,Paneer Manchurian,indo_chinese,chinese_asian,single,indianised_daily,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+747,Pakodi Ki Kadhi,rajasthani,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+748,Bajra Khichdi,rajasthani,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+749,Mohan Thaal,rajasthani,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+750,Peda,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+751,Besan Gatte,rajasthani,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+752,Bajra Roti (Rajasthani),rajasthani,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+753,Banarasi Chaat,up,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+754,Banarasi Thandai,up,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+755,Matar Ki Tikki,up,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+756,Tamatar Chaat,up,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+757,Revdi,up,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+758,Gujhiya,up,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+759,Lucknowi Kebab Paratha,awadhi,mughlai_nawabi,snack,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+760,Dham Thali,himachali,north_indian,standalone,indian_core,0.9,state_icon,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+761,Madra (Chana),himachali,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+762,Babru,himachali,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+763,Siddu,himachali,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+764,Aktori,himachali,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+765,Chha Gosht,himachali,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+766,Tudkiya Bhath,himachali,north_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+767,Kafuli,uttarakhandi,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+768,Bhatt Ki Churkani,uttarakhandi,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+769,Chainsoo,uttarakhandi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+770,Jhangora Kheer,uttarakhandi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+771,Bal Mithai,uttarakhandi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+772,Singodi,uttarakhandi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+773,Phaanu,uttarakhandi,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+774,Dubuk,uttarakhandi,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+775,Patande,uttarakhandi,north_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+776,Bihari Kebab,bihari,north_indian,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+777,Kadhi Badi (Bihari),bihari,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+778,Goan Egg Curry,goan,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+779,Poee Bread,goan,west_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+780,Serradura,goan,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+781,Dodol,goan,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+782,Berry Pulao,parsi,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+783,Lagan Nu Custard,parsi,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+784,Sev Biryanji,parsi,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+785,Tisrya Masala,malvani,west_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+786,Malvani Mutton Curry,malvani,west_indian,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+787,Masala Bhaat (Maharashtrian),maharashtrian,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+788,Pesarattu,andhra,south_indian,standalone,indian_core,0.75,regional_hero,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+789,Pithla Bhakri,maharashtrian,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+790,Sabudana Vada (Maharashtrian),maharashtrian,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+791,Aamras (Maharashtrian),maharashtrian,west_indian,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+792,Rabri,street_food_generic,street_food,accompaniment,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+793,Ram Ladoo,delhi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+794,Rava Dosa,tamil,south_indian,standalone,indian_core,0.6,very_common,High,Medium,Founder/Research,curated/icon,sig_v1_draft,2026-06
+795,Safed Maas,rajasthani,north_indian,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+796,Sai Bhaji,sindhi,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+797,Koki (Sindhi),sindhi,north_indian,support,indian_core,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+798,Chicken Korma (Mughlai),mughlai,mughlai_nawabi,single,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+799,Sarva Pindi,telangana,south_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+800,Sev Usal,gujarati,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+801,Shakarkandi Chaat,delhi,north_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+802,Shikampur Kebab,hyderabadi,mughlai_nawabi,dry,indian_core,0.75,regional_hero,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+803,Sindhi Kadhi,sindhi,north_indian,liquid,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+804,Surti Locho,gujarati,west_indian,snack,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+805,Sweet Corn Soup,indo_chinese,chinese_asian,accompaniment,indianised_daily,0.2,utility,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+806,Taar Gosht,mughlai,mughlai_nawabi,single,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+807,Tabak Maaz,kashmiri,north_indian,dry,indian_core,0.4,common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+808,Upma,tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+809,Zunka Bhakri,maharashtrian,west_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06
+810,Pepper Chicken (Tamil),tamil,south_indian,standalone,indian_core,0.6,very_common,Low,Medium,Auto-derived,heuristic,sig_v1_draft,2026-06

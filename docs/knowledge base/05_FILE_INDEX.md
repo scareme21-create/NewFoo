@@ -58,6 +58,36 @@ hero public_ids (idempotent; Admin API; see D-009).
 init/shutdown, middleware, recommendation + `/health`), `ghar_api/app/db.py`
 (pool + `health_counts`).
 
+## Plan page — see F-005
+| File | Layer | Purpose |
+|---|---|---|
+| `foofoo/src/app/plan.tsx` | UI | Day view; fetches `cuisineGroups` from `getCuisines()` and renders the filter from it (no static list); dropdown copy reads as preference |
+| `foofoo/src/lib/gharApi.ts` | Data | `getCuisines()` — `GET /v1/cuisines` client |
+| `ghar_api/app/main.py` | API | `GET /v1/cuisines`; `/v1/recommend` threads `cuisine_groups` into `ctx` + logs `adhoc_filter` |
+| `ghar_api/app/db.py` | Data | `list_cuisine_groups()` — active `cuisine_group` rows, `display_order` |
+| `ghar_api/app/models.py` | API | `RecommendRequest.cuisine_groups`; `CuisineGroup`/`CuisinesResponse` |
+| `ghar_re/scoring.py` | Engine | `m_cuisine_pref` module + context-aware `conf_palette` damping in `base_score` |
+| `ghar_re/profile.py` | Engine | `Theta.selected_cuisine_groups` (session-scoped, from `ctx["cuisine_groups"]`) |
+| `config/base_weights.yaml` | Config | `W_CUISINE_PREF`, `PALETTE_DAMP_ON_CUISINE` |
+
+## Weather comfort-hero gate — see F-006
+| File | Layer | Purpose |
+|---|---|---|
+| `ghar_re/scoring.py` | Engine | `_comfort_set()`; `m_weather` gates its 3 positive branches on it |
+| `ghar_re/reference.py` | Engine | `SUBZONE_OF_STATE` (KB §R3's named sub-zone keys) |
+| `ghar_re/profile.py` | Engine | `Theta.current_state` (raw Q4 state, for `m_weather`'s local-side resolution) |
+
+## Cold-start calibration grid — see F-007
+| File | Layer | Purpose |
+|---|---|---|
+| `ghar_re/distance.py` | Engine | Core Spine §1 meal-class distance `d(a,b)` / `sim(a,b)` — new shared infra |
+| `ghar_re/calibration.py` | Engine | `assemble_calibration` — the calibration mode's assembler + planted-negative selector |
+| `config/calibration.yaml` | Config | `sig_floor`, `negative_palette_ceiling`, `theta_calib_sep`, grid counts |
+| `ghar_re/catalogue.py` | Engine | 6 new `Dish` fields for `distance.py` (texture/mouthfeel/aroma_profile/serving_temp/fermentation/course_all) |
+| `ghar_api/app/main.py` | API | `/v1/recommend` `mode: 'calibration'` branch; `_calibration_plate_dicts` |
+| `ghar_api/app/db.py` | Data | `upsert_user_and_profile`'s `calibration_completed_at` stamp |
+| `foofoo/src/app/onboarding/final-dish.tsx` | UI | Calibration grid: fetch, tap→`/v1/feedback`, skippable Finish |
+
 ## Error-handling package (`ghar_errors/`) — see F-004
 | File | Layer | Purpose |
 |---|---|---|

@@ -12,8 +12,10 @@ the code relates to them. If the implementation differs from a frozen spec,
 **report the discrepancy — do not silently document the divergence.**
 
 ## Location
-Lives in the code repo at `Ghar/Code/docs/knowledge_base/`, so it updates in the
-same commit as the code it describes. Frozen specs stay in `Ghar/Repo`.
+Lives in the code repo at `Ghar/Code/docs/knowledge base/` (folder name has a
+space, not an underscore — that is the real path), so it updates in the same
+commit as the code it describes. Frozen specs live at `Ghar/Code/docs/Repo Docs/`
+(consolidated 2026-07-31 from the old sibling repo `Ghar/Repo/Docs/`).
 
 ## Project-knowledge sync
 A copy of this file lives in the Claude.ai Project's knowledge base; the repo is

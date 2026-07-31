@@ -5,10 +5,11 @@
  * LAYOUT:
  *   1. Top bar: search + profile.
  *   2. Controls (single line): Day/Week toggle · "Cal" toggle · filter icon. The filter
- *      icon reveals a Cuisine MULTI-SELECT dropdown (hidden by default). Cuisine options come
- *      from the `cuisine_group` master list (Supabase); this filter is DISPLAY-ONLY for now —
- *      not wired to /v1/recommend (its functioning is a later decision). Meal + Diet filters
- *      were removed (Meal not needed; Diet gets a different approach later).
+ *      icon reveals a Cuisine MULTI-SELECT dropdown (hidden by default), fetched live from
+ *      GET /v1/cuisines (RFC-CUISINE-002). Selecting a cuisine re-fetches the day live from
+ *      /v1/recommend's cuisine_groups field (RFC-CUISINE-001, m_cuisine_pref) — it's a soft
+ *      PREFERENCE, never an exclusion, so no cuisine is ever hidden, just re-ranked. Meal + Diet
+ *      filters were removed (Meal not needed; Diet gets a different approach later).
  *   3. Three meal cards (Breakfast/Lunch/Dinner). Each: image with time/cal(if on)/complexity
  *      BELOW it · name · description · hashtags + "more options" on one row · like. The
  *      down-arrow reveals swipeable square cards; tapping one REPLACES the main dish and
@@ -32,7 +33,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 import { supabase } from '@/lib/supabase';
-import { getRecommendation, sendFeedback, sendAnalytics, type Plate } from '@/lib/gharApi';
+import { getRecommendation, sendFeedback, sendAnalytics, getCuisines, type Plate } from '@/lib/gharApi';
 import { dishImageUrl } from '@/lib/images';
 
 type Dish = {
@@ -98,36 +99,6 @@ const DAY: SlotPlan[] = [
   },
 ];
 
-// Cuisine groups — mirrors the `cuisine_group` master table in Supabase (slug + display_name,
-// ordered by display_order; all is_active as of 2026-07-29). The DB table is the source of
-// truth; this static copy backs the UI-only pass. The Cuisine filter is display-only for now —
-// it is NOT wired to /v1/recommend. TODO(filters-functioning): fetch this list live from
-// Supabase and decide + wire what selecting a cuisine does to the recommendation (see backlog).
-const CUISINE_GROUPS: { slug: string; label: string }[] = [
-  { slug: 'north_indian', label: 'North Indian' },
-  { slug: 'south_indian', label: 'South Indian' },
-  { slug: 'east_indian', label: 'East Indian' },
-  { slug: 'west_indian', label: 'West Indian' },
-  { slug: 'central_indian', label: 'Central Indian' },
-  { slug: 'northeast_indian', label: 'Northeast Indian' },
-  { slug: 'mughlai_nawabi', label: 'Mughlai / Nawabi' },
-  { slug: 'street_food', label: 'Street Food / Chaat' },
-  { slug: 'chinese_asian', label: 'Chinese / Indo-Chinese' },
-  { slug: 'continental', label: 'Continental' },
-  { slug: 'italian', label: 'Italian' },
-  { slug: 'american', label: 'American' },
-  { slug: 'mediterranean', label: 'Mediterranean' },
-  { slug: 'anglo_indian', label: 'Anglo Indian' },
-  { slug: 'thai', label: 'Thai' },
-  { slug: 'japanese', label: 'Japanese' },
-  { slug: 'korean', label: 'Korean' },
-  { slug: 'middle_eastern', label: 'Middle Eastern' },
-  { slug: 'bhutanese', label: 'Bhutanese' },
-  { slug: 'burmese', label: 'Burmese' },
-  { slug: 'mexican', label: 'Mexican' },
-  { slug: 'vietnamese', label: 'Vietnamese' },
-];
-const FILTER_OPTIONS: Record<FilterKey, { slug: string; label: string }[]> = { Cuisine: CUISINE_GROUPS };
 const TABS = ['Home', 'Plan', 'Pantry', 'Social', 'More'];
 const SLOT_KEYS: SlotKey[] = ['Breakfast', 'Lunch', 'Dinner'];
 
@@ -158,7 +129,8 @@ export default function PlanPage() {
   const [showCal, setShowCal] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [openFilter, setOpenFilter] = useState<FilterKey | null>(null);
-  // Selected cuisine slugs (display-only for now; not sent to the engine).
+  // Selected cuisine slugs — sent live to /v1/recommend as a soft PREFERENCE (never an
+  // exclusion); changing the selection re-fetches the day (see the load effect below).
   const [filters, setFilters] = useState<Record<FilterKey, string[]>>({ Cuisine: [] });
 
   // Per-slot main + its ordered options, as state so a swap preserves option positions.
@@ -175,9 +147,14 @@ export default function PlanPage() {
   const [usingSample, setUsingSample] = useState(false);
   // Signed-in user id (captured on load) — used to attribute feedback.
   const [uid, setUid] = useState<string | null>(null);
+  // Live cuisine_group master (RFC-CUISINE-002) — empty until fetched; an empty/errored
+  // response just leaves the filter with nothing to show, it never crashes the Plan page.
+  const [cuisineGroups, setCuisineGroups] = useState<{ slug: string; label: string }[]>([]);
+  const FILTER_OPTIONS: Record<FilterKey, { slug: string; label: string }[]> = { Cuisine: cuisineGroups };
 
-  // Load the day from the engine: one /v1/recommend per slot. If any slot fails (offline /
-  // API unreachable / no stored profile yet), keep the placeholder day and flag it.
+  // Load the day from the engine: one /v1/recommend per slot, re-fetched whenever the cuisine
+  // filter selection changes (RFC-CUISINE-001 — a soft preference, sent live). If any slot fails
+  // (offline / API unreachable / no stored profile yet), keep the placeholder day and flag it.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -186,7 +163,9 @@ export default function PlanPage() {
       if (!cancelled) setUid(sessionUid);
       const date = new Date().toISOString().slice(0, 10);
       const results = await Promise.all(
-        SLOT_KEYS.map((s) => getRecommendation(sessionUid, { slot: s.toLowerCase(), date, modes: [] })),
+        SLOT_KEYS.map((s) => getRecommendation(
+          sessionUid, { slot: s.toLowerCase(), date, modes: [] }, 7, null, 'recommend', filters.Cuisine,
+        )),
       );
       if (cancelled) return;
       const next = {} as Record<SlotKey, { main: Dish; options: Dish[] }>;
@@ -200,6 +179,18 @@ export default function PlanPage() {
         }
       });
       if (allOk) { setPlan(next); setUsingSample(false); } else { setUsingSample(true); }
+    })();
+    return () => { cancelled = true; };
+  }, [filters.Cuisine]);
+
+  // Live cuisine filter options (RFC-CUISINE-002). Non-essential to generating a plan, so a
+  // failed/empty fetch just leaves the filter empty rather than blocking the page.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const r = await getCuisines();
+      if (cancelled) return;
+      if (r.ok) setCuisineGroups(r.data.groups.map((g) => ({ slug: g.slug, label: g.display_name })));
     })();
     return () => { cancelled = true; };
   }, []);
@@ -320,6 +311,14 @@ export default function PlanPage() {
                 style={[styles.dropdown, { backgroundColor: t.colors.surface, borderColor: t.colors.border }]}
                 nestedScrollEnabled
                 showsVerticalScrollIndicator={false}>
+                <Text style={[styles.dropdownHint, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
+                  Lean toward these — nothing is excluded.
+                </Text>
+                {FILTER_OPTIONS[openFilter].length === 0 && (
+                  <Text style={[styles.dropdownText, { color: t.colors.textSecondary, fontFamily: t.fonts.body, padding: 14 }]}>
+                    Cuisines unavailable
+                  </Text>
+                )}
                 {FILTER_OPTIONS[openFilter].map((opt) => {
                   const on = filters[openFilter].includes(opt.slug);
                   return (
@@ -538,6 +537,7 @@ const styles = StyleSheet.create({
   filterPill: { height: 34, borderRadius: 17, borderWidth: 1, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
   filterPillText: { fontSize: 13 },
   dropdown: { marginTop: 8, borderRadius: 12, borderWidth: 1, overflow: 'hidden', maxHeight: 280 },
+  dropdownHint: { fontSize: 11, lineHeight: 15, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 2 },
   dropdownRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 11 },
   dropdownText: { fontSize: 14 },
   check: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },

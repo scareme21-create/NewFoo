@@ -157,10 +157,15 @@ public_ids. The actual uploads use `<snake_case_name>_hero_<NN>_<random>` (root,
 the `_random` suffix is unguessable). `scripts/reconcile_dish_images.py` lists the real images
 via the Cloudinary Admin API, matches them to dishes by normalized name, and backfills
 `media_asset.cloudinary_public_id` + `url`. Result: **810/810 dishes matched** (5 via an explicit
-alias map for spelling/punctuation variants; `Hyderabadi Biryani (Veg) → veg_biryani` is a
-best-guess — override in the script + re-run if wrong). `CLOUDINARY_CLOUD_NAME` is set to
+alias map for spelling/punctuation variants). `CLOUDINARY_CLOUD_NAME` is set to
 `dylo8xspn`; a sample delivery URL with the app's transforms returns HTTP 200. Images are live on
 the Plan page.
+
+**`Hyderabadi Biryani (Veg) → veg_biryani` — founder-confirmed 2026-07-31 (was a best-guess):** no
+dedicated Hyderabadi-veg photo exists; the generic veg_biryani hero is the permanent mapping, not
+a placeholder awaiting a fix. No DB change needed (already applied in `media_asset` since the first
+reconcile run); no Cloudinary asset rename needed either — the alias map handles the name mismatch
+regardless of the underlying public_id's literal name, so this is closed as-is.
 
 **Final Dish (onboarding) — interim visual pass:** the grid now loads real, profile-fit dishes +
 Cloudinary images from `/v1/recommend` (one call per slot, inline profile since onboarding isn't
@@ -451,3 +456,121 @@ magnitude at all — a content gap in the frozen KB seed table itself.
 Filed as Core Spine `SP-F20`; KB doc register gains `KB-F10` (tag gating), `KB-F11` (re-key to
 attributes), `KB-F12` (build D4's real blended `region` field) — all OPEN, not "done" entries, per the
 KB doc's own convention of only listing OPEN/DEFERRED items.
+
+## D-018 — RFC-CUISINE-002: Plan cuisine filter now served from the live `cuisine_group` master
+
+**Date:** 2026-07-31 · **Area:** `ghar_api/app/main.py` (new `GET /v1/cuisines`), `db.py`,
+`foofoo/src/app/plan.tsx` · **Status:** applied
+
+The Plan filter's `CUISINE_GROUPS` array was a hand-maintained mirror of the live 22-row
+`cuisine_group` table — could drift. Verified the live schema first (`slug`, `display_name`,
+`display_order`, `is_active`; a few extra columns beyond the reference CSV). New read-only
+endpoint returns active rows in the table's own order; `plan.tsx` fetches on mount and deletes
+the static array. No engine/scoring change. Filed as `RFC-CUISINE-002` in the register.
+
+## D-019 — RFC-CUISINE-001: new BASE module `m_cuisine_pref` + context-aware `conf_k` on `m_palette`
+
+**Date:** 2026-07-31 · **Area:** `ghar_re/scoring.py`, `ghar_re/profile.py`, `config/base_weights.yaml`,
+`ghar_api/app/models.py`/`main.py` · **Status:** applied (`validate.py` 49→61/61)
+
+Request-time cuisine selection (`RecommendRequest.cuisine_groups`, session-scoped, never persisted)
+now soft-boosts matching dishes (`+W_CUISINE_PREF`) AND dampens `m_palette`'s own authority via the
+Core Spine §B9 `conf_k` hook (`PALETTE_DAMP_ON_CUISINE`) — the RFC's reasoning: an explicit "show me
+South Indian" doesn't mean the household stopped being North Indian, it means "care less about my
+normal regional prior for this request." Both effects are additive/multiplicative on top of the
+existing formula — inert (byte-identical) when no selection is present.
+
+**Real-vs-illustrative weight mismatch (flagged, not silently resolved):** the RFC's worked example
+for the frozen North→South proof-test assumes the spec's `W_PALETTE=1.00` default; the LIVE config
+has been `1.25` since `RFC-TUNE-001` (2026-07-07), predating this RFC. Shipped at the RFC's literal
+default (`W_CUISINE_PREF=0.90`) anyway — re-verified the frozen invariant against the REAL 1.25
+anchor in `validate.py` (South selection still visibly leans, North still present, margin narrower
+than the illustrative example but clearly intact) rather than rescaling unilaterally. Config comment
+documents this for whoever tunes it next.
+
+Selections are banked as `signal_event(event_source='adhoc_filter')` (cuisine_groups + selection
+count) — reusing the existing generic feedback channel, zero schema change; this is the v2 `S_pref`
+cuisine-affinity training signal (`SP-F1`). **Bug found + fixed in the same pass:** `db._theta_to_json`
+didn't know about the new `Theta.selected_cuisine_groups` frozenset field, so `/v1/onboarding` crashed
+(500, "frozenset is not JSON serializable") — caught by testing the onboarding path after the engine
+change, not by `validate.py` (which never exercises the DB-persistence path). Fixed by adding it to
+the frozenset→list conversion list alongside `allergens`/`active_modes`/`meat_exclusions`.
+
+Filed as Core Spine `SP-F21`. `plan.tsx`'s selection isn't wired to actually send `cuisine_groups` on
+`/v1/recommend` yet — the RFC scoped only the filter's copy/wording there, not the data wiring.
+
+## D-020 — RFC-KB-002: `comfort_hero` (KB §R3) wired into `m_weather` as the regional comfort-set gate
+
+**Date:** 2026-07-31 · **Area:** `ghar_re/scoring.py` (`_comfort_set`, gated `m_weather`),
+`ghar_re/reference.py` (`SUBZONE_OF_STATE`), `ghar_re/profile.py` (`Theta.current_state`) ·
+**Status:** applied (`validate.py` 61→75/75)
+
+Core Spine §B7 names `m_weather` as resolving to the household's OWN regional comfort hero ("NOT a
+generic pan-India pakora") — the pre-RFC code had no regional gate at all. `comfort_set` =
+`UNION(home, local)` per weather condition, resolved named-sub-zone → broad-zone → empty
+(`SUBZONE_OF_STATE` derived from KB §R3's own split keys, e.g. `West_Maharashtra`) — a boolean set,
+deliberately NOT D4's blended scalar `region` field (category-error argument, consistent with
+`RFC-KB-001`'s #026 reasoning: a set-membership test needs a different primitive than a scalar
+blend). All three positive branches (rain/heat/cold) gate on it; negative/demote branches stay
+generic (spec ties no regional set to them).
+
+**Real, measured impact — a large, intentional narrowing:** rain-eligible dishes per household drop
+from 193 (any rainy/fried dish, ANY household) to 1–5 (only that household's authored regional
+heroes); several (condition, zone) cells have zero authored heroes at all (Karnataka rain;
+Central/Northeast summer; West/Central/Northeast cold) → an honest coverage gap, not an error. Full
+per-zone×condition table in `RFC-KB-002.md` §5.
+
+Filed as Core Spine `SP-F22`; new `KB-F13` in the KB doc's register (author the missing cells,
+rationalize the inconsistent sub-zone splitting across conditions).
+
+## D-021 — RFC-CALIB-001: the cold-start calibration grid + the (previously unbuilt) §1 distance `d(a,b)`
+
+**Date:** 2026-07-31 · **Area:** new `ghar_re/distance.py`, `ghar_re/calibration.py`,
+`config/calibration.yaml`; `ghar_re/catalogue.py` (6 new dish fields); `ghar_api/app/main.py`
+(`mode: 'calibration'` on `/v1/recommend`), `db.py` (`calibration_completed_at`); `foofoo/.../final-
+dish.tsx` · **Status:** applied (`validate.py` 75→87/87)
+
+Applies the frozen `ghar_calibration_matrix_spec_v1`: the Final Dish screen becomes a real 3×5
+cold-start calibration grid (3 engine-predicted expected-positives + 2 planted-negatives per slot,
+roles engine-assigned and never shown to the user) instead of a plain top-5 visual pass. Built as a
+`mode` on the existing `/v1/recommend` surface (not a new endpoint) — normal mode's output is
+byte-identical, proven in `validate.py`.
+
+**Scope grew mid-RFC, flagged before proceeding (founder confirmed: build it):** the spec's safety
+invariant on planted negatives requires "meal-class distance `d(a,b)` ≥ `theta_calib_sep`" using
+"the frozen Core Spine §1 distance" — which turned out to not exist anywhere in the codebase despite
+being fully specified (`config/distance_weights.yaml` had every parameter, zero consumers). Built as
+new shared infra (`ghar_re/distance.py`, φ-block deltas per §3.1–3.7, reusing `RFC-PAIR-001`'s
+`_cuisine_dist` for the Identity block) rather than a scoped-down proxy, since it's frozen-spec
+faithful and future consumers (v2 diversity, `S_pref`) need the real thing per spec §7. Required 6
+new dish fields (`texture`/`mouthfeel`/`aroma_profile`/`serving_temp`/`fermentation`/`course_all`) —
+DB columns already existed, just unloaded by `catalogue.py`.
+
+**Data-completeness finding (affects this AND existing code):** `dish_feature_vector` — the table
+backing both `ingredient_idf` (this RFC's `ING` distance block) and `base_ingredients` (the EXISTING
+`pairing.py` "not_same_base" hard gate) — is **completely empty** (0 of 810 dishes) in the live DB.
+`pairing.py`'s base-cosine gate has silently been a permanent no-op since it was written; the new
+`ING` block degrades to a flat maximally-distant delta for every pair (never fabricates similarity
+from absent data) — harmless to `theta_calib_sep` comparisons since it's the same constant for every
+pair, but real signal is missing until the table is seeded. Not fixed here (catalogue/seeding
+data, out of this RFC's scope) — flagged for the founder.
+
+**"Cuisine cluster" interpretation (spec ambiguity, resolved by precedent, not invented):** the
+diversity constraint ("≤1 dish per cuisine cluster among the 3 positives... three paneer dishes
+forbidden") names no field, and its own illustrative example (paneer) doesn't map cleanly to any
+single existing attribute — `dish_category` has no paneer-level granularity, and the natural
+ingredient-overlap mechanism is the same defunct `dish_feature_vector` above. Used `cuisine_group`
+(the 22-row master already established as "cluster" granularity by `RFC-CUISINE-001`) as the most
+defensible available proxy; empirically necessary too — the raw top-3-by-score for a Punjab
+household was all `north_indian` before the constraint was enforced.
+
+`theta_calib_sep=0.35`, `sig_floor=0.6`, `negative_palette_ceiling=0.20` are empirically calibrated
+against the live catalogue (documented in `config/calibration.yaml`'s comments), not arbitrary.
+`calibration_completed_at` is stamped via the existing `/v1/onboarding` submit (a new
+`calibration_completed` flag) rather than a new endpoint — Finish/Skip both fire it; the screen is
+no longer tap-count-gated (was previously non-skippable, an interim-pass artifact predating this
+RFC — the frozen spec requires skippable, so this is the RFC correcting that, not a new regression).
+
+Filed as `RFC-CALIB-001` in the register. Follow-ups (calibration spec's own register, unchanged by
+this RFC): `CALIB-F1` (post-tap probe), `CALIB-F2` (preview/debug modes), `CALIB-F3` (v2 `S_pref`
+consumer of this banked data).

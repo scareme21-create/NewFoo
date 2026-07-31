@@ -115,3 +115,140 @@ transaction (§12).
 **RFC-gated / deferred.** Fail-closed wiring inside the frozen engine filters →
 `RFC-ERR-001` (DRAFT). Seed abort/warn (§15) lives in the read-only Repo; jobs +
 circuit breakers deferred (§16, ERR-F1). See `06_DECISIONS` D-005/D-006.
+
+---
+
+## F-005 — Plan page cuisine filter + engine cuisine preference
+
+**Purpose.** Let the household narrow/lean the day's plates toward cuisines they
+want right now — a soft PREFERENCE, never an exclusion (cuisine has no hard
+filter / A7). **Status.** Built end-to-end: filter options are live, the engine
+supports the boost, and `plan.tsx` sends the selection and re-fetches
+immediately on every tap (no "Apply" step). **Spec.** `RFC-CUISINE-002` (live
+filter options), `RFC-CUISINE-001` (the engine boost).
+
+**Filter options (RFC-CUISINE-002).** `GET /v1/cuisines` (`ghar_api/app/main.py`)
+reads active `cuisine_group` rows (`db.list_cuisine_groups`, `slug`/`display_name`,
+ordered by the table's `display_order`) — no static list in the client.
+`plan.tsx` fetches on mount into `cuisineGroups` state and renders the filter
+dropdown from it; an empty/errored fetch degrades to a "Cuisines unavailable"
+row rather than crashing the page. Retiring a group (`is_active=false`) removes
+it from the filter with no code change. **Client.** `getCuisines()` in
+`foofoo/src/lib/gharApi.ts`.
+
+**Engine boost (RFC-CUISINE-001).** `RecommendRequest.cuisine_groups` (session-
+scoped; never persisted to `user_profile`) flows through `ctx["cuisine_groups"]`
+into `Theta.selected_cuisine_groups` (`ghar_re/profile.py`). Two BASE-layer
+effects in `ghar_re/scoring.py::base_score`, both inert when the list is empty:
+(1) `m_cuisine_pref` adds `+W_CUISINE_PREF` (config, default 0.90) to dishes
+whose `cuisine_group` is in the selection — additive, positive-influence only,
+a DIFFERENT granularity from `m_palette`'s 8-zone map; (2) a selection damps
+`m_palette`'s own authority via the Core Spine §B9 `conf_k` hook
+(`PALETTE_DAMP_ON_CUISINE`, default 0.60) — "for this request, care less about
+my normal regional prior" — so the explicit request can materially compete with
+the home-palette anchor rather than just nudge within it. Frozen invariant
+(RFC §3.3, verified in `validate.py` against the live tuned `W_PALETTE=1.25`,
+not the RFC's illustrative 1.00): an explicit request visibly leans the 7
+toward it while the home region's dishes still appear, lower, never excluded.
+Unknown/invalid group values are silently inert (soft signal fails open, no
+400). Selections are banked as a `signal_event(event_source='adhoc_filter')`
+row (`cuisine_groups` + selection count) — the v2 `S_pref` cuisine-affinity
+training signal (SP-F1) — via the existing generic `db.log_signal`, zero schema
+change.
+**Frontend wiring (2026-07-31, follow-up to RFC-CUISINE-001's scope which only
+covered the filter copy).** `plan.tsx`'s per-slot `/v1/recommend` calls now pass
+`filters.Cuisine` as `cuisine_groups`; the load effect depends on it, so toggling
+a cuisine in the dropdown re-fetches the day immediately with the new selection
+applied — no separate "Apply" step.
+
+---
+
+## F-006 — Regional weather comfort-hero gate (`m_weather`)
+
+**Purpose.** A same-day weather boost (rain/heatwave/cold) should surface the
+household's OWN regional comfort dish (e.g. khichdi for a Bengali household in
+the rain) — never a generic pan-India dish that merely carries the right tag.
+**Status.** Built. **Spec.** Core Spine §B7 (frozen behavioural contract);
+`RFC-KB-002` (this RFC, wires `config/knowledge_base.yaml`'s `comfort_hero`,
+KB §R3).
+
+**Wiring.** `ghar_re/scoring.py::_comfort_set(condition, home_state,
+local_state, comfort_hero)` resolves each state to its comfort-hero cell via
+`SUBZONE_OF_STATE` (`ghar_re/reference.py`, derived from KB §R3's own named
+sub-zone keys — `West_Maharashtra`, `West_Gujarat`, `South_TamilNadu`,
+`South_Kerala`, `East_Bengal`) → falls back to the broad zone → empty if
+neither cell exists. The household's `comfort_set` = `UNION(home, local)` —
+boolean, unweighted, deduplicated (deliberately NOT D4's blended `region`
+scalar, KB-F12 stays deferred — a set membership test is a category error on
+a blend). `m_weather`'s three POSITIVE branches (rain/heat-cooling/cold-warming)
+now require `dish.slug in comfort_set` in addition to the existing generic tag
+— a narrowing AND. Negative/demote branches are unchanged (ungated; the spec
+ties no regional set to them). `Theta.current_state` (new field,
+`ghar_re/profile.py`) carries the raw Q4 state so `m_weather` can resolve the
+local side independently of `region_zone`/`local_palette` (which mix in city
+names and aren't state-precise).
+**Measured impact (RFC-KB-002 §5, live catalogue).** A large, intentional
+narrowing: e.g. rain-eligible dishes per household drop from 193 (any
+rainy/fried dish, any household) to 1–5 (only that household's authored
+regional heroes). Some (condition, zone) cells have no authored heroes at all
+(Karnataka rain; Central/Northeast summer; West/Central/Northeast cold) →
+empty `comfort_set` → no positive weather boost there today — a disclosed KB
+coverage gap (`KB-F13`, registered in the KB doc), not a bug.
+**Tests.** `ghar_re/validate.py` KB-WEATHER block (union/dedup, cross-region
+independence, non-migrant collapse, narrowing, empty-cell fail-open, KB
+content guard, determinism).
+
+---
+
+## F-007 — Cold-start calibration grid (Final Dish)
+
+**Purpose.** Bank gold-standard tap/not-tap training signal for v2 personalization
+(`S_pref`, `SP-F1`) during onboarding, without changing any v1 recommendation.
+**Status.** Built. **Spec.** `Code/docs/Repo Docs/.../ghar_calibration_matrix_spec_v1_FROZEN -- todo.md`
+(frozen contract); `RFC-CALIB-001` (this RFC, applies it).
+
+**The grid.** 3 slots (breakfast/lunch/dinner) × 5 dishes = 3 engine-predicted
+**expected-positives** (top `BASE×GAIN`, ≤1 per `cuisine_group` cluster) + 2
+**planted-negatives** (safety-legal, recognizable, low regional fit, meal-class-
+distant from every positive). Roles are engine-assigned and NEVER surfaced to
+the user — `final-dish.tsx` shows 15 plain tappable dishes; a shown-not-tapped
+dish is the frozen soft-negative learning signal (Core Spine §1 §4), already
+defined, not redefined here.
+
+**Engine.** `ghar_re/calibration.py::assemble_calibration` — a MODE on the
+normal recommend pipeline (`/v1/recommend` with `mode: "calibration"`), not a
+separate endpoint: identical hard-filter (fail-closed, RFC-ERR-001) + `BASE×GAIN`
+scoring pass as normal mode, only the assembler differs (single heroes, no
+pairing/assemble-7). `ghar_re/distance.py` provides the frozen Core Spine §1
+meal-class distance `d(a,b)` (φ-block deltas, `config/distance_weights.yaml`) —
+built fresh for this RFC (it didn't exist anywhere before) and reused by the
+separation check `d(negative, each positive) ≥ theta_calib_sep`. Thresholds
+(`sig_floor`, `negative_palette_ceiling`, `theta_calib_sep`, grid counts) live in
+`config/calibration.yaml`, empirically calibrated against the live catalogue.
+
+**Write path (zero schema change).** Each tap posts to `/v1/feedback`
+(`event_source='calibration'`, `payload={cell_role, slot, tapped, timestamp}`)
+via the existing generic `db.log_signal`. The calibration pull itself still
+logs to `recommendation_pull`/`recommendation_plate` like any normal pull — that's
+the "shown" record v2 needs to ever compute shown-not-tapped from the tapped
+subset. `calibration_completed_at` (`user_profile`) is stamped via the existing
+`/v1/onboarding` submit (`calibration_completed: true`) on Finish OR Skip — an
+engagement marker, never a tap-count gate; the screen is fully skippable.
+**v1-inert:** `S_pref` stays 0; normal-mode `recommend()` output is
+byte-identical (proven in `validate.py`).
+
+**Frontend.** `foofoo/src/app/onboarding/final-dish.tsx` fetches calibration
+mode per slot, tracks `cellRole`/`heroDishId` per dish (never rendered), posts
+each tap, and stamps completion on Finish.
+
+**Known data gap (flagged, not fixed here).** `dish_feature_vector` (backing
+`ingredient_idf`/`base_ingredients`) is completely empty in the live DB —
+`distance.py`'s ingredient-cosine block degrades to a flat constant for every
+pair (harmless to threshold comparisons, but no real ingredient signal yet);
+this also means the existing `pairing.py` "not_same_base" hard gate has been a
+silent no-op since it was written. Catalogue/seeding fix, out of scope here.
+
+**Tests.** `ghar_re/validate.py` DISTANCE + CALIB blocks (safety invariant on a
+strict Jain+peanut fixture, exact 3+2 shape, both diversity constraints,
+negative-selection constraints, determinism, normal-mode non-regression, config
+frozen at load).

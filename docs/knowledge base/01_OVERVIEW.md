@@ -21,7 +21,7 @@ families, and households with dietary restrictions (veg/Jain/vegan/allergen).
   per-card actions (Why / Love / Don't like / Similar / Replace / Never).
 
 **Authoritative specifications (frozen — never duplicated here).** In
-`Ghar/Repo/Docs/` (see CLAUDE.md → Source of truth for exact paths): RE Core
+`Code/docs/Repo Docs/` (see CLAUDE.md → Source of truth for exact paths): RE Core
 Spine, Derivation D1–D7, Knowledge Base v0.2, locked catalogue, config YAMLs,
 execution roadmap. Onboarding contract reconciliation: `Code/RFCs/RFC-ONBOARD-001`.
 
