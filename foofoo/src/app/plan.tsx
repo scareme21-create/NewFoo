@@ -38,7 +38,7 @@ import { supabase } from '@/lib/supabase';
 import { getRecommendation, sendFeedback, sendAnalytics, getCuisines, type Plate } from '@/lib/gharApi';
 import { dishImageUrl } from '@/lib/images';
 
-type Dish = {
+export type Dish = {
   id: string;
   name: string;
   desc: string;
@@ -123,6 +123,16 @@ function plateToDish(p: Plate): Dish {
   };
 }
 
+/** Positional swap: the picked option becomes the main, and the old main takes the picked
+ *  option's exact slot in the options list — options never jump to the front. Pure/exported
+ *  so it's testable without mounting the page. */
+export function applySwap(main: Dish, options: Dish[], index: number): { main: Dish; options: Dish[] } {
+  const picked = options[index];
+  const newOptions = options.slice();
+  newOptions[index] = main;
+  return { main: picked, options: newOptions };
+}
+
 export default function PlanPage() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -204,15 +214,9 @@ export default function PlanPage() {
     });
   }
   function swapMain(slot: SlotKey, index: number) {
-    // Positional swap: picked option becomes the main; the old main takes the picked
-    // option's exact slot in the options list (rather than jumping to the front).
-    const picked = plan[slot].options[index];
-    setPlan((cur) => {
-      const { main, options } = cur[slot];
-      const newOptions = options.slice();
-      newOptions[index] = main;
-      return { ...cur, [slot]: { main: picked, options: newOptions } };
-    });
+    const { main, options } = plan[slot];
+    const { main: picked, options: newOptions } = applySwap(main, options, index);
+    setPlan((cur) => ({ ...cur, [slot]: { main: picked, options: newOptions } }));
     // Record the choice as a selection -> meal_plan_entry (best-effort; only on live data,
     // where we have real dish ids — the sample day has none). Degrades if unreachable.
     if (uid && picked.heroDishId) {
@@ -487,7 +491,7 @@ function MealCard({ slot, dish, options, showCal, expanded, liked, onToggleExpan
   );
 }
 
-function metaLine(d: Dish, showCal: boolean): string {
+export function metaLine(d: Dish, showCal: boolean): string {
   return [d.time, showCal && d.cal > 0 ? `${d.cal} Cal` : null, d.complexity].filter(Boolean).join('  ·  ');
 }
 

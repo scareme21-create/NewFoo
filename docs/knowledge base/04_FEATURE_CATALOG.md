@@ -254,7 +254,11 @@ silent no-op since it was written. Catalogue/seeding fix, out of scope here.
 **Tests.** `ghar_re/validate.py` DISTANCE + CALIB blocks (safety invariant on a
 strict Jain+peanut fixture, exact 3+2 shape, both diversity constraints,
 negative-selection constraints, determinism, normal-mode non-regression, config
-frozen at load).
+frozen at load). Frontend (2026-07-31, backlog #13):
+`foofoo/src/app/onboarding/__tests__/final-dish.test.tsx` — render-smoke +
+placeholder degrade, the skippability regression (Finish/Skip never disabled,
+at 0 or many likes), and a tap-posts-cell_role test proving the role never
+renders as visible text.
 
 ---
 
@@ -306,8 +310,11 @@ placeholder tile. Never load-bearing (`D-009`).
 
 **Known gaps (tracked elsewhere, not re-tracked here).** Week view, Grocery
 button, and the other bottom-tab destinations are stubs (backlog item #15).
-No frontend tests exist yet for swap/like/`metaLine`/render (backlog #13).
 
-**Tests.** None yet at the frontend level — `tsc --noEmit` only. Backend
-correctness (`/v1/recommend`, `/v1/feedback`, `/v1/analytics`) is covered by
-`ghar_re/validate.py` + `tests/test_resilience.py`, not a Plan-specific suite.
+**Tests.** `foofoo/src/app/__tests__/plan.test.tsx` (2026-07-31, backlog #13):
+`metaLine` and the positional swap (`applySwap`, extracted from `swapMain` so
+it's testable — same behavior, now pure + exported) are fully unit-tested; one
+render-smoke test proves the page mounts and degrades to the sample day when
+`/v1/recommend` is unreachable. Backend correctness (`/v1/recommend`,
+`/v1/feedback`, `/v1/analytics`) is covered separately by `ghar_re/validate.py`
++ `tests/test_resilience.py`.

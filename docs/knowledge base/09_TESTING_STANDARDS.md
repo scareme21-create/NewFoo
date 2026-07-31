@@ -23,8 +23,38 @@ MUST be covered; this page is about how testing is organised and run day to day.
   read the live catalogue+config).
 - `tests/` — `test_logging.py`, `test_resilience.py` (stdlib `unittest`, run via
   `python -m unittest discover -s tests`). API/resilience-layer behaviour, not engine scoring.
-- Frontend (Plan swap, Final Dish, `metaLine`, render smoke) — not yet built (tracked on the
-  founder's task list; no test runner wired into `foofoo/` yet beyond `tsc --noEmit`).
+- `foofoo/src/**/__tests__/*.test.tsx` — Jest + `jest-expo` preset +
+  `@testing-library/react-native` (config: `foofoo/jest.config.js`; run via `npm test` from
+  `foofoo/`). Pure-logic tests (e.g. `toProfilePayload`, `metaLine`, `applySwap`) need no
+  mocking. Render-smoke/interaction tests do — see "Mocking a screen" below.
+
+## Mocking a screen (render-smoke / interaction tests)
+No global `jest.setup.js`/`__mocks__` exists — each test file declares its own `jest.mock()`
+calls, matching `plan.test.tsx` / `final-dish.test.tsx`'s pattern:
+- `react-native-reanimated` — the package's own `mock.js` pulls in native Worklets init and
+  throws under `jest-expo` (no native module registered); hand-roll a stand-in instead
+  (`{ default: { View: require('react-native').View }, FadeIn: { duration: () => ({}) } }`) —
+  fine as long as the screen only uses `<Animated.View entering={FadeIn...}>`, nothing fancier.
+- `expo-image`, `expo-router`, `react-native-safe-area-context` (`useSafeAreaInsets` **throws**
+  without a provider), `@/theme` (`useTheme`) — all need a plain mock; none of these ship a
+  jest-usable default.
+- Mocks for `@/lib/gharApi` functions (`getRecommendation`, `sendFeedback`, etc.) must reference
+  jest.fn()s whose variable names start with `mock` (case-insensitive) — `jest.mock()` factories
+  are hoisted above regular `const`s, and Jest only permits `mock*`-prefixed exceptions.
+- **A hook mock that returns a fresh object literal on every call will infinite-loop any effect
+  that depends on it** (e.g. `useOnboarding()` returning `{ answers: {...} }` inline breaks
+  `useEffect(..., [answers])` — a NEW `answers` reference every render looks like a changed
+  dependency every render). Define the returned object OUTSIDE the mock factory so the same
+  reference comes back every call. This crashed the whole Jest worker process (not just failed
+  the test) before it was traced — if a render test's *process* dies with a cryptic React fiber
+  error ("Element type is invalid... got undefined") rather than a clean test failure, suspect
+  an unstable mocked hook dependency first.
+- `global.IS_REACT_ACT_ENVIRONMENT = true` (top of the test file) quiets most, not all, of
+  `jest-expo`'s "act() environment" warnings on async `useEffect` state updates — cosmetic; a
+  test can still pass correctly with a few of these warnings printed.
+- Add `afterEach(cleanup)` from `@testing-library/react-native` in any file with more than one
+  render test — without it, a still-mounting async effect from a previous test's unmounted
+  component can throw during the next test's run.
 
 ## Safety rules are never optional
 Allergen / Jain / veg-day / fasting / child / elder floors are enforced in code AND covered by
