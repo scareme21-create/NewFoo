@@ -58,11 +58,12 @@ hero public_ids (idempotent; Admin API; see D-009).
 init/shutdown, middleware, recommendation + `/health`), `ghar_api/app/db.py`
 (pool + `health_counts`).
 
-## Plan page — see F-005
+## Plan page — see F-008 (core flow), F-005 (cuisine filter)
 | File | Layer | Purpose |
 |---|---|---|
-| `foofoo/src/app/plan.tsx` | UI | Day view; fetches `cuisineGroups` from `getCuisines()` and renders the filter from it (no static list); dropdown copy reads as preference |
-| `foofoo/src/lib/gharApi.ts` | Data | `getCuisines()` — `GET /v1/cuisines` client |
+| `foofoo/src/app/plan.tsx` | UI | Day view: `/v1/recommend` per slot → main+options; positional swap → `/v1/feedback`; like → `/v1/analytics`; cuisine filter fetched from `getCuisines()` and sent live on every recommend call |
+| `foofoo/src/lib/gharApi.ts` | Data | `getRecommendation`, `sendFeedback`, `sendAnalytics`, `getCuisines()` |
+| `foofoo/src/lib/images.ts` | Data | `dishImageUrl()` — sized Cloudinary URL from a Plate's `image_public_id` |
 | `ghar_api/app/main.py` | API | `GET /v1/cuisines`; `/v1/recommend` threads `cuisine_groups` into `ctx` + logs `adhoc_filter` |
 | `ghar_api/app/db.py` | Data | `list_cuisine_groups()` — active `cuisine_group` rows, `display_order` |
 | `ghar_api/app/models.py` | API | `RecommendRequest.cuisine_groups`; `CuisineGroup`/`CuisinesResponse` |

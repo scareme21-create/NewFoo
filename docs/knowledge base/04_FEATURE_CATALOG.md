@@ -120,6 +120,9 @@ circuit breakers deferred (§16, ERR-F1). See `06_DECISIONS` D-005/D-006.
 
 ## F-005 — Plan page cuisine filter + engine cuisine preference
 
+**Part of** `F-008` (Plan page) — this entry covers only the cuisine filter;
+see `F-008` for the page's core recommend/swap/like flow.
+
 **Purpose.** Let the household narrow/lean the day's plates toward cuisines they
 want right now — a soft PREFERENCE, never an exclusion (cuisine has no hard
 filter / A7). **Status.** Built end-to-end: filter options are live, the engine
@@ -252,3 +255,59 @@ silent no-op since it was written. Catalogue/seeding fix, out of scope here.
 strict Jain+peanut fixture, exact 3+2 shape, both diversity constraints,
 negative-selection constraints, determinism, normal-mode non-regression, config
 frozen at load).
+
+---
+
+## F-008 — Plan page (Day View, the app's Home)
+
+**Purpose.** Show the household's ranked daily plates (breakfast/lunch/dinner)
+and let them swap the decision dish or like one, live from the engine.
+**Status.** Built. **Spec.** UI/UX "Plan Page" (`ui ux.pdf` slides 10-11);
+no frozen RE-spec section governs the screen itself (it's a client over
+`/v1/recommend`/`/v1/feedback`/`/v1/analytics` — the recommendation *logic* is
+governed by the Core Spine, referenced not restated). Cuisine filter specifics:
+`F-005`. **File.** `foofoo/src/app/plan.tsx`.
+
+**Load.** On mount (and again whenever the cuisine filter selection changes,
+`F-005`): one `POST /v1/recommend` per slot (`getRecommendation`, inline
+`modes: []`, live `cuisine_groups`). Rank 1 → the meal card's main dish; ranks
+2..k → the swipeable "Options" row. If ANY slot fails or returns zero plates
+(offline, API down, no stored profile), the whole day falls back to a
+hardcoded placeholder (`PLACEHOLDER_DAY`/`DAY`) rather than a partial mix of
+real and fake data — `usingSample` drives a "couldn't reach the kitchen" note.
+`plateToDish()` maps a `Plate` → the card's `Dish` shape (name, `why`→desc,
+tags, time/calories/difficulty, `image_public_id`, and the catalogue ids
+needed for feedback).
+
+**Swap (Options → main).** `swapMain()` is a POSITIONAL swap: the tapped
+option becomes the main, and the old main takes that option's exact slot
+(never jumps to the front) — options stay visually stable except for the one
+cell that changed. Best-effort posts `event_source='selection'` to
+`/v1/feedback` with `select={plate_type, hero_dish_id, pair_dish_id,
+support_carb_dish_id, state:'selected'}`, which upserts `meal_plan_entry` —
+only when live data supplies real dish ids (the placeholder day has none, so
+a swap there is purely local/visual).
+
+**Like.** `toggleLike()` flips a local `liked` set (heart fill) and, on the
+transition to liked with a real dish id, posts `POST /v1/analytics`
+(`event_type='like'`) — raw UX telemetry (`analytics_event`), engine-**inert**
+in v1, kept apart from the trusted `signal_event` family. Un-like and the
+placeholder day never post anything. Dislike is dormant (no UI, no event) —
+a deliberate v1 scope decision, not an oversight.
+
+**Cuisine filter + "Cal".** See `F-005` for the cuisine filter itself. "Cal" is
+a pure display toggle (`showCal`, shows/hides calories in `metaLine()`) —
+never sent to the engine; it doesn't change what's recommended, only what's
+shown.
+
+**Images.** `dishImageUrl()` (`foofoo/src/lib/images.ts`) builds a sized
+Cloudinary delivery URL from each plate's `image_public_id`; absent → a muted
+placeholder tile. Never load-bearing (`D-009`).
+
+**Known gaps (tracked elsewhere, not re-tracked here).** Week view, Grocery
+button, and the other bottom-tab destinations are stubs (backlog item #15).
+No frontend tests exist yet for swap/like/`metaLine`/render (backlog #13).
+
+**Tests.** None yet at the frontend level — `tsc --noEmit` only. Backend
+correctness (`/v1/recommend`, `/v1/feedback`, `/v1/analytics`) is covered by
+`ghar_re/validate.py` + `tests/test_resilience.py`, not a Plan-specific suite.

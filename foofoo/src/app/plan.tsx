@@ -17,11 +17,13 @@
  *   4. Grocery List button.
  *   5. Bottom menu bar: Home · Plan(selected) · Pantry · Social · More.
  *
- * DATA CONTRACT (wiring in the integration pass — see `// WIRE:` markers):
+ * DATA CONTRACT:
  *   - Each meal card's main + options come from POST /v1/recommend per slot (Plate[] ranked;
  *     main = rank 1, options = rank 2..k). Plate.heroes -> name, Plate.why -> description.
- *   - Like + "replace main" are POST /v1/feedback signals; replace also upserts meal_plan_entry.
- *   - The Cuisine filter + "Cal" are NOT yet fed to the recommend context — deferred.
+ *     Re-fetched whenever the Cuisine filter selection changes.
+ *   - "Replace main" (swap) -> POST /v1/feedback (event_source='selection') + upserts
+ *     meal_plan_entry. Like -> POST /v1/analytics (event_type='like'), engine-inert telemetry.
+ *   - "Cal" is a display-only toggle (shows/hides calories in metaLine) — never sent to the engine.
  *
  * UI + local state only; icons are simple placeholder glyphs (swap for an icon set later).
  */
