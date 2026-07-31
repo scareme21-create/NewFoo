@@ -24,6 +24,18 @@ STATE_ZONE = {
 }
 def zone_of_state(s): return STATE_ZONE.get(s, None)
 
+# RFC-KB-002 §3.2: state -> comfort_hero sub-zone key, derived from KB §R3's OWN named
+# sub-zone keys (West_Maharashtra, West_Gujarat, South_TamilNadu, South_Kerala, East_Bengal) --
+# not an invented rule. A state absent here (e.g. Karnataka) has no sub-zone: per-condition
+# resolution falls back to its broad zone, or empty if that condition has no broad cell either.
+SUBZONE_OF_STATE = {
+ "Maharashtra":"West_Maharashtra",
+ "Gujarat":"West_Gujarat",
+ "TN":"South_TamilNadu","Tamil Nadu":"South_TamilNadu",
+ "Kerala":"South_Kerala",
+ "WB":"East_Bengal","West Bengal":"East_Bengal",
+}
+
 # broad-region adjacency (for the 0.15 "adjacent zone" palette tier)
 ADJACENT = {
  "North":{"Central","West","East"},

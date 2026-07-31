@@ -18,6 +18,13 @@ class RecommendRequest(BaseModel):
     user_id: Optional[str] = None
     context: Context
     k: int = 7
+    # RFC-CUISINE-001: request-time soft cuisine preference (session-scoped, never persisted
+    # to the profile). Unknown/invalid group values are silently inert, not a 400 (soft signal
+    # fails open) -- validated only as a list of strings at this boundary.
+    cuisine_groups: Optional[List[str]] = None
+    # RFC-CALIB-001: "recommend" (default) = normal assemble-7; "calibration" = the cold-start
+    # grid (single heroes, cell_role assigned). Same surface, per calibration_matrix_spec_v1 §5.
+    mode: str = "recommend"
 
 class Plate(BaseModel):
     rank: int
@@ -34,6 +41,9 @@ class Plate(BaseModel):
     plate_score: float
     why: str
     explain: Dict[str, Any]
+    # RFC-CALIB-001: set only in calibration mode ("expected_positive" | "planted_negative").
+    # Present as data for the client to echo back on /v1/feedback -- never rendered to the user.
+    cell_role: Optional[str] = None
 
 class ThetaStamp(BaseModel):
     blend: float; income_band: str; income_conf: float; time_route: str
@@ -50,6 +60,9 @@ class RecommendResponse(BaseModel):
 class OnboardingRequest(BaseModel):
     user_id: Optional[str] = None          # Supabase auth uid; if absent (dev) one is generated
     profile: Dict[str, Any]                # Q1..Q15 answers (+ allergens as slugs)
+    # RFC-CALIB-001 §6: stamps user_profile.calibration_completed_at (an engagement marker, not
+    # a tap-count gate) -- set when the user finishes OR skips the Final Dish calibration screen.
+    calibration_completed: bool = False
 
 class OnboardingResponse(BaseModel):
     app_user_id: str
@@ -84,3 +97,10 @@ class AnalyticsRequest(BaseModel):
 
 class AnalyticsResponse(BaseModel):
     event_id: str
+
+class CuisineGroup(BaseModel):
+    slug: str
+    display_name: str
+
+class CuisinesResponse(BaseModel):
+    groups: List[CuisineGroup]

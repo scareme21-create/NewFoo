@@ -20,8 +20,11 @@ export type OnboardingResponse = { app_user_id: string; stored: boolean; theta: 
 export function submitOnboarding(
   userId: string | null,
   profile: Record<string, unknown>,
+  calibrationCompleted = false, // RFC-CALIB-001 §6: stamps calibration_completed_at
 ): Promise<ApiResult<OnboardingResponse>> {
-  return postJson<OnboardingResponse>('/v1/onboarding', { user_id: userId, profile });
+  return postJson<OnboardingResponse>('/v1/onboarding', {
+    user_id: userId, profile, calibration_completed: calibrationCompleted,
+  });
 }
 
 // POST /v1/recommend — ranked plates for ONE meal slot (call once per slot for a day).
@@ -42,6 +45,9 @@ export type Plate = {
   plate_score: number;
   why: string;                      // explainability string
   explain: Record<string, unknown>;
+  // RFC-CALIB-001: set only in calibration mode ("expected_positive" | "planted_negative").
+  // Data for the client to echo back on /v1/feedback — never rendered to the user.
+  cell_role: string | null;
 };
 export type RecommendContext = { slot: string; date?: string; modes?: string[]; calorie_target?: number };
 export type RecommendResponse = {
@@ -54,13 +60,20 @@ export type RecommendResponse = {
 // `profile` lets a caller pass the onboarding answers inline (the dev path) to get dishes
 // BEFORE the profile is persisted — used by the Final Dish grid, which runs mid-onboarding.
 // When omitted it's dropped from the body, so the server uses the stored-profile (user_id) path.
+// `mode`: 'recommend' (default) | 'calibration' (RFC-CALIB-001 — the cold-start grid).
+// `cuisineGroups`: RFC-CUISINE-001 — session-scoped soft preference (never persisted); omit or
+// pass [] for no preference.
 export function getRecommendation(
   userId: string | null,
   context: RecommendContext,
   k = 7,
   profile?: Record<string, unknown> | null,
+  mode: 'recommend' | 'calibration' = 'recommend',
+  cuisineGroups?: string[],
 ): Promise<ApiResult<RecommendResponse>> {
-  return postJson<RecommendResponse>('/v1/recommend', { user_id: userId, context, k, profile });
+  return postJson<RecommendResponse>('/v1/recommend', {
+    user_id: userId, context, k, profile, mode, cuisine_groups: cuisineGroups,
+  });
 }
 
 // POST /v1/feedback — behavioural signals. event_source: calibration|selection|adhoc_filter|cooked.
@@ -89,6 +102,14 @@ export type FeedbackRequest = {
 export type FeedbackResponse = { signal_id: string; meal_plan_entry_id?: string };
 export function sendFeedback(req: FeedbackRequest): Promise<ApiResult<FeedbackResponse>> {
   return postJson<FeedbackResponse>('/v1/feedback', req);
+}
+
+// GET /v1/cuisines — live cuisine_group master (active rows, display_order) for the Plan
+// filter (RFC-CUISINE-002). No static mirror; retiring a group server-side drops it here too.
+export type CuisineGroup = { slug: string; display_name: string };
+export type CuisinesResponse = { groups: CuisineGroup[] };
+export function getCuisines(): Promise<ApiResult<CuisinesResponse>> {
+  return getJson<CuisinesResponse>('/v1/cuisines');
 }
 
 // POST /v1/analytics — raw UX telemetry (analytics_event), engine-inert in v1. Kept separate

@@ -27,7 +27,7 @@ def _age_band(age):
 @dataclass
 class Theta:
     # identity
-    home_state:str; local_palette:str; region_zone:str; blend:float
+    home_state:str; current_state:str; local_palette:str; region_zone:str; blend:float
     # constraints (hard)
     diet:str; meat_exclusions:tuple; is_jain:bool; is_vegan:bool; allergens:frozenset   # is_vegan: RFC-ONBOARD-001 flag layered on diet='veg' (like is_jain), not a new diet enum value
     weaning_present:bool; spice_ceiling:int; texture_floor:str; heaviness_ceiling:int
@@ -38,6 +38,7 @@ class Theta:
     # context (today)
     slot:str; season:str; weather:str; active_modes:tuple; calorie_target:float
     objective:str; is_weekend:bool
+    selected_cuisine_groups:frozenset = field(default_factory=frozenset)  # RFC-CUISINE-001: request-scoped, never persisted
     meta:dict = field(default_factory=dict)
 
 def derive_theta(ans, ctx, cfg):
@@ -128,7 +129,8 @@ def derive_theta(ans, ctx, cfg):
     else:                   blend_slot = min(max(blend + so["dinner_delta"], 0.0), 1.0)  # dinner (+ any other slot)
 
     return Theta(
-        home_state=ans["home_state"], local_palette=local_palette, region_zone=zone_local, blend=round(blend_slot,4),
+        home_state=ans["home_state"], current_state=ans["current_state"], local_palette=local_palette,
+        region_zone=zone_local, blend=round(blend_slot,4),
         diet=diet_in, meat_exclusions=tuple(ans.get("meat_exclusions",[])),
         is_jain=is_jain, is_vegan=is_vegan, allergens=frozenset(ans.get("allergens",[])),
         weaning_present=bool(ans.get("weaning_present",False)), spice_ceiling=spice_ceiling,
@@ -141,6 +143,7 @@ def derive_theta(ans, ctx, cfg):
         weather=ctx.get("weather","none"), active_modes=tuple(ctx.get("modes",[])),
         calorie_target=ctx.get("calorie_target"), objective=ans.get("objective","awesome_taste"),
         is_weekend=is_weekend,
+        selected_cuisine_groups=frozenset(ctx.get("cuisine_groups") or []),
         meta={"income_s":round(s_income,3),"age_band":ab,"is_migrant":is_migrant,"time_pressure":round(time_pressure,3),
               "blend_base":round(blend,4),"cadence_home":cadence_label_home,"cadence_local":cadence_label_local})
 

@@ -4,22 +4,25 @@
  * 5 dishes each = 15), rendered in the app's cream/terracotta theme tokens. The whole
  * 15-card matrix fits on one screen (flex-filled, no scrolling).
  *
- * INTERACTION: MULTI tap-to-like — the user taps every dish they'd enjoy (♥). Rules:
- * at least one per meal (so a minimum of 3), up to all 15. NON-SKIPPABLE — Finish stays
- * disabled until each meal has at least one like. This matches the frozen CSC calibration
- * shape (multi like/dislike) far better than a single "usual dish" pick; the exact
- * planted positives/negatives + engine wiring are still the integration pass's job.
+ * This is the cold-start CALIBRATION grid (RFC-CALIB-001, applying the frozen
+ * `ghar_calibration_matrix_spec_v1`): each slot's 5 dishes come from `/v1/recommend`'s
+ * `mode: 'calibration'` — 3 engine-predicted expected-positives + 2 planted-negatives
+ * (safety-legal, low regional fit, meal-class-distant from the positives). Roles are
+ * engine-assigned and NEVER shown to the user — the grid always looks like 15 plain
+ * tappable dishes. INTERACTION: tap-to-like (binary). Every tap posts to `/v1/feedback`
+ * (event_source='calibration') with the dish's cell_role — this banks v2 training data
+ * (SP-F1) but changes NO v1 recommendation (v1-inert: S_pref stays pinned to 0).
+ *
+ * SKIPPABLE (spec §6): no tap-count gate — onboarding is never blocked here. Finish always
+ * proceeds; `calibration_completed_at` is stamped either way via the onboarding submit.
  *
  * Reached via the intro/"curating" screen (final-dish-intro), not Screen 5 directly.
  *
- * DISHES: real, profile-fit dishes come from /v1/recommend (one call per slot, inline
- * profile since onboarding isn't persisted yet), so the grid shows real names + Cloudinary
- * images. If the API is unreachable the placeholder grid below is kept, so the screen never
- * renders empty. INTERIM (PKB D-009 / calibration note): this is a VISUAL pass only — the
- * likes are NOT yet posted. Real cold-start calibration (the frozen 3-expected-positive /
- * 2-planted-negative design with cell_role, DB Phase 2) is its own RFC and is v1-inert.
+ * DISHES: come from /v1/recommend calibration mode (one call per slot, inline profile since
+ * onboarding isn't persisted until Finish). If the API is unreachable the placeholder grid
+ * below is kept (no ids, so taps there just toggle the heart locally — nothing to post).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -30,10 +33,14 @@ import { useTheme } from '@/theme';
 import { supabase } from '@/lib/supabase';
 import { useOnboarding } from '@/onboarding/OnboardingContext';
 import { toProfilePayload } from '@/onboarding/toProfile';
-import { getRecommendation, submitOnboarding } from '@/lib/gharApi';
+import { getRecommendation, submitOnboarding, sendFeedback } from '@/lib/gharApi';
 import { dishImageUrl } from '@/lib/images';
 
-type Dish = { id: string; name: string; imagePublicId?: string };
+type Dish = {
+  id: string; name: string; imagePublicId?: string;
+  heroDishId?: string;   // catalogue dish id (live data only) — needed to post feedback
+  cellRole?: string;     // 'expected_positive' | 'planted_negative' — NEVER rendered
+};
 type Slot = { slot: string; dishes: Dish[] };
 
 const SLOT_LABELS = ['Breakfast', 'Lunch', 'Dinner'] as const;
@@ -70,33 +77,47 @@ export default function FinalDishSelection() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { answers } = useOnboarding();
-  // Multi-like set. At least one per slot is required to finish (min 3, max 15).
+  // Multi-like set (tap-to-like, binary). Skippable — no minimum required (spec §6).
   const [liked, setLiked] = useState<string[]>([]);
   // Real dishes from the engine; starts as the placeholder grid and swaps in on load.
   const [slots, setSlots] = useState<Slot[]>(PLACEHOLDER_SLOTS);
+  // Signed-in user id — needed to attribute /v1/feedback taps (FeedbackRequest.user_id is required).
+  const [uid, setUid] = useState<string | null>(null);
 
-  // Load real per-slot dishes: one /v1/recommend per slot, inline profile (the onboarding
-  // answers aren't persisted until Finish). Only swap in the live grid if EVERY slot returns
-  // dishes — otherwise keep the placeholders so the screen never renders empty (api.ts degrades).
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (!cancelled) setUid(data.session?.user?.id ?? null);
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Load real per-slot dishes: one /v1/recommend CALIBRATION-mode call per slot, inline profile
+  // (the onboarding answers aren't persisted until Finish). Only swap in the live grid if EVERY
+  // slot returns dishes — otherwise keep the placeholders so the screen never renders empty.
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const date = new Date().toISOString().slice(0, 10);
       const profile = toProfilePayload(answers);
       const results = await Promise.all(
-        SLOT_LABELS.map((s) => getRecommendation(null, { slot: s.toLowerCase(), date }, ROWS, profile)),
+        SLOT_LABELS.map((s) => getRecommendation(null, { slot: s.toLowerCase(), date }, ROWS, profile, 'calibration')),
       );
       if (cancelled) return;
       if (!results.every((r) => r.ok && r.data.plates.length > 0)) return; // keep placeholders
       setSlots(
         SLOT_LABELS.map((label, i) => {
           const r = results[i];
-          // Each plate's primary hero is one likeable dish. Cell-unique id (slot+row) — the
-          // same dish can recur across slots, and we don't post ids in this interim pass.
+          // Each cell is one likeable dish; cell_role rides along (never rendered) so a tap
+          // can be posted to /v1/feedback with it. Cell-unique id (slot+row) — the same dish
+          // can recur across slots.
           const dishes = (r.ok ? r.data.plates : []).slice(0, ROWS).map((p, row) => ({
             id: `${label}-${row}-${p.hero_dish_ids[0] ?? p.heroes[0]}`,
             name: p.heroes[0],
             imagePublicId: p.image_public_id ?? undefined,
+            heroDishId: p.hero_dish_ids[0] ?? undefined,
+            cellRole: p.cell_role ?? undefined,
           }));
           return { slot: label, dishes };
         }),
@@ -105,25 +126,29 @@ export default function FinalDishSelection() {
     return () => { cancelled = true; };
   }, [answers]);
 
-  function toggle(id: string) {
-    setLiked((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  // Tap-to-like: toggle locally, and (best-effort, live data only) post the tap as a
+  // calibration signal — event_source='calibration', payload carries cell_role (never shown to
+  // the user) per spec §4/§5. `tapped` reflects the NEW state (true=liked, false=un-liked).
+  function toggle(slot: string, dish: Dish) {
+    const willLike = !liked.includes(dish.id);
+    setLiked((cur) => (cur.includes(dish.id) ? cur.filter((x) => x !== dish.id) : [...cur, dish.id]));
+    if (uid && dish.heroDishId) {
+      void sendFeedback({
+        user_id: uid,
+        event_source: 'calibration',
+        dish_id: dish.heroDishId,
+        slot: slot.toLowerCase(),
+        payload: { cell_role: dish.cellRole, slot: slot.toLowerCase(), tapped: willLike, timestamp: new Date().toISOString() },
+      }).then((res) => { if (!res.ok) console.warn('[feedback:calibration]', res.error.code); });
+    }
   }
 
-  // Each meal must have at least one pick before the user can finish.
-  const canFinish = useMemo(
-    () => slots.every((s) => s.dishes.length > 0 && s.dishes.some((d) => liked.includes(d.id))),
-    [liked, slots],
-  );
-
   async function finish() {
-    if (!canFinish) return;
     // Submit the onboarding profile (screens 1–5) in the BACKGROUND, then go straight to
     // Plan — we don't block the user on the network (it may be unreachable; api.ts degrades).
-    // getSession() is local (no network); the Final Dish likes become calibration feedback
-    // in a later step, not part of this profile submit.
-    const { data } = await supabase.auth.getSession();
-    const uid = data.session?.user?.id ?? null;
-    void submitOnboarding(uid, toProfilePayload(answers)).then((res) => {
+    // calibration_completed=true stamps calibration_completed_at either way (finish OR skip
+    // are both "completed" — an engagement marker, not a tap-count gate, spec §6).
+    void submitOnboarding(uid, toProfilePayload(answers), true).then((res) => {
       if (!res.ok) console.warn('[onboarding] submit failed:', res.error.code, res.error.message);
     });
     router.replace('/plan'); // replace() so Back doesn't re-enter onboarding
@@ -144,7 +169,7 @@ export default function FinalDishSelection() {
           Select what you like
         </Text>
         <Text style={[styles.subtitle, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
-          Tap every dish you'd enjoy — at least one from each meal.
+          Tap every dish you'd enjoy — or skip straight to your plan.
         </Text>
       </Animated.View>
 
@@ -168,7 +193,7 @@ export default function FinalDishSelection() {
               // Empty spacer keeps the 3-column alignment if a slot returned < ROWS dishes.
               if (!d) return <View key={`${s.slot}-${row}`} style={styles.cardWrap} />;
               return (
-                <DishCard key={d.id} dish={d} liked={liked.includes(d.id)} onToggle={() => toggle(d.id)} />
+                <DishCard key={d.id} dish={d} liked={liked.includes(d.id)} onToggle={() => toggle(s.slot, d)} />
               );
             })}
           </View>
@@ -177,18 +202,13 @@ export default function FinalDishSelection() {
 
       <View style={styles.footer}>
         <Text style={[styles.count, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
-          {canFinish ? `${liked.length} selected` : 'Pick at least one from each meal'}
+          {liked.length > 0 ? `${liked.length} selected` : 'No problem — skip is always fine'}
         </Text>
         <Pressable
           onPress={finish}
-          disabled={!canFinish}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: canFinish ? t.colors.selected : t.colors.disabled, opacity: pressed && canFinish ? 0.9 : 1 },
-          ]}>
-          <Text
-            style={[styles.buttonLabel, { color: canFinish ? t.colors.onSelected : t.colors.onDisabled, fontFamily: t.fonts.bodySemiBold }]}>
-            Finish  →
+          style={({ pressed }) => [styles.button, { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 }]}>
+          <Text style={[styles.buttonLabel, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
+            {liked.length > 0 ? 'Finish  →' : 'Skip  →'}
           </Text>
         </Pressable>
       </View>

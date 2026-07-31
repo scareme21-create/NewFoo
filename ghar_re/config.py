@@ -4,7 +4,7 @@ from types import MappingProxyType
 
 CONFIG_DIR = os.environ.get("GHAR_CONFIG_DIR", "/mnt/project")
 _FILES = ["base_weights","q15_weights","pairing_rules","filters",
-          "weather_rules","distance_weights","derivation_params","knowledge_base"]
+          "weather_rules","distance_weights","derivation_params","knowledge_base","calibration"]
 
 def _deep_freeze(o):
     if isinstance(o, dict):  return MappingProxyType({k:_deep_freeze(v) for k,v in o.items()})
@@ -13,7 +13,8 @@ def _deep_freeze(o):
 
 def _validate(cfg):
     bw = cfg["base_weights"]["base_weights"]
-    for k in ["W_PALETTE","W_SLOT","W_WEATHER","W_AGE","W_HOUSE","W_SIG","W_SEASON","W_EFFORT","W_CADENCE"]:
+    for k in ["W_PALETTE","W_SLOT","W_WEATHER","W_AGE","W_HOUSE","W_SIG","W_SEASON","W_EFFORT","W_CADENCE",
+              "W_CUISINE_PREF","PALETTE_DAMP_ON_CUISINE"]:
         assert k in bw, f"missing base weight {k}"
     assert cfg["base_weights"]["cadence"]["k_weekend"] >= 0, "bad k_weekend"
     lo,hi = cfg["q15_weights"]["gain_bounds"]
@@ -26,6 +27,11 @@ def _validate(cfg):
     assert {"strongly_veg","mixed","strongly_non_veg"} <= set(kb["community_diet_default"].keys()), "KB community_diet_default missing a lean category"
     assert len(kb["negative_priors"]) > 0, "KB negative_priors is empty"
     assert len(kb["comfort_hero"]) > 0, "KB comfort_hero is empty"
+    cal = cfg["calibration"]
+    assert cal["grid"]["expected_positives"] > 0 and cal["grid"]["planted_negatives"] > 0, "bad calibration grid counts"
+    assert 0 <= cal["sig_floor"] <= 1, "bad calibration sig_floor"
+    assert 0 <= cal["negative_palette_ceiling"] <= 1, "bad calibration negative_palette_ceiling"
+    assert 0 <= cal["theta_calib_sep"] <= 1, "bad calibration theta_calib_sep"
     # RFC-KB-001 §4.1: usage_tags must stay a subset of KB §R2's canonical tag set -- the config
     # is derived FROM the frozen KB, never a divergent source (fails loud on any stray tag).
     _CANON_TAGS = {"Daily","Weekend","Festival","Weather","Comfort","Recovery"}

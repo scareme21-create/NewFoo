@@ -12,6 +12,10 @@ class Dish:
     cuisine_group:str; parent_cuisine:str; state_origin:str
     cuisines:tuple; meal_slots:tuple
     allergens:frozenset; ingredient_idf:dict; sig:float
+    # Core Spine §1 distance d(a,b) blocks (RFC-CALIB-001): not read by BASE/GAIN/pairing,
+    # only by ghar_re/distance.py's meal-class distance.
+    texture:tuple; mouthfeel:tuple; aroma_profile:tuple; serving_temp:str; fermentation:str
+    course_all:tuple
     base_ingredients:frozenset = field(default_factory=frozenset)
 
 def _ml(v): return tuple(x.strip() for x in str(v).replace(";",",").split(",")) if v else tuple()
@@ -25,7 +29,9 @@ def load_catalogue(dsn=dict(host="/tmp",port=5433,dbname="ghar_seed",user="postg
              d.hero_role,d.scope_tier,d.dish_category,d.course_primary,
              d.richness,d.cooking_method,d.primary_taste,d.weather_affinity,
              coalesce(d.allergens_cache,'{}')::text[],
-             coalesce(s.sig_score,0.2)
+             coalesce(s.sig_score,0.2),
+             d.texture,d.mouthfeel,d.aroma_profile,d.serving_temp,d.fermentation,
+             coalesce(d.course_all,'{}')::text[]
       from dish d left join signature_score s on s.dish_id=d.id
       where d.is_active=true""")
     rows=cur.fetchall()
@@ -49,13 +55,16 @@ def load_catalogue(dsn=dict(host="/tmp",port=5433,dbname="ghar_seed",user="postg
     dishes={}
     for r in rows:
         (did,name,slug,spice,sweet,heavy,cal,tmin,diff,diet,jain,vegan,farali,wean,
-         hero,scope,dc,course,rich,cm,pt,we,allerg,sig)=r
+         hero,scope,dc,course,rich,cm,pt,we,allerg,sig,
+         texture,mouthfeel,aroma,servtemp,ferment,course_all)=r
         idf=iby.get(did,{})
         base={iid for iid,v in idf.items() if 2.0 <= v <= 5.0}
         gslug,pslug,state=ident.get(did,(None,None,None))
         dishes[did]=Dish(did,name,slug,spice,sweet,heavy,cal,tmin,diff,diet,bool(jain),bool(vegan),
             bool(farali),bool(wean),hero,scope,dc,course,_ml(rich),_ml(cm),_ml(pt),_ml(we),
             gslug,pslug,state,tuple(cby.get(did,[])),tuple(sby.get(did,[])),
-            frozenset(allerg),idf,float(sig),frozenset(base))
+            frozenset(allerg),idf,float(sig),
+            _ml(texture),_ml(mouthfeel),_ml(aroma),(servtemp or ""),(ferment or ""),tuple(course_all or []),
+            frozenset(base))
     cur.close(); conn.close()
     return dishes

@@ -1,0 +1,28 @@
+config_version: 1.0
+generated_from: ghar_calibration_matrix_spec_v1 (FROZEN) + RFC-CALIB-001
+generated_on: 2026-07-31
+# NOTE: implementation artifact derived from the FROZEN calibration spec. If the spec changes,
+# update this file (RFC), never hard-code these thresholds in ghar_re/calibration.py.
+
+# Ghar RE — cold-start calibration grid thresholds  [SOURCE: calibration_matrix_spec_v1 §3]
+grid:
+  expected_positives: 3   # per slot (spec §3.1, frozen shape)
+  planted_negatives:  2   # per slot (spec §3.2, frozen shape)
+
+# Recognizability floor (spec §3.2): a planted negative must be a dish the household can
+# EVALUATE (a known icon), so "not tapped" reads as "recognized and declined" — not "unfamiliar".
+# sig(x) bands (Core Spine B4): 1.00 iconic / 0.90 flagship / 0.60 well-known / 0.20 everyday.
+# 0.6 keeps everyday/ordinary dishes out of the negative pool.
+sig_floor: 0.6
+
+# Low palette fit ceiling (spec §3.2 "low m_palette... a known icon from a DIFFERENT region").
+# m_palette is quantized {1.0, 0.7, 0.4, 0.15, 0.0} (Core Spine B1); 0.20 admits only the
+# "adjacent zone" (0.15) and "no match" (0.0) tiers — genuinely low regional fit, not a near-miss.
+negative_palette_ceiling: 0.20
+
+# Positive<->negative separation floor (spec §3.2 "each planted-negative is a minimum meal-class
+# distance from every expected-positive"), using ghar_re/distance.py's d(a,b). Empirically
+# calibrated against the live catalogue (2026-07-31): near-duplicate variants (Aloo Paratha vs
+# Gobhi Paratha ~0.13; Masala Dosa vs Plain Dosa ~0.23) sit well below 0.35; genuinely different
+# dishes (Idli vs Aloo Paratha ~0.44) sit well above it.
+theta_calib_sep: 0.35

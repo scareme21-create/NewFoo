@@ -87,6 +87,14 @@ def load_reference(catalogue):
                        order by owner_id, display_order desc""")
         REF["dish_image"] = {str(oid): pid for oid, pid in cur.fetchall()}
 
+def list_cuisine_groups():
+    """Active cuisine_group rows for the Plan filter (RFC-CUISINE-002), in the table's own
+    display order — no static mirror, no client-side re-sorting."""
+    with conn() as c, c.cursor() as cur:
+        cur.execute("""select slug, display_name from cuisine_group
+                       where is_active=true order by display_order""")
+        return [{"slug": s, "display_name": d} for s, d in cur.fetchall()]
+
 def ensure_release(release_id, spine, kb, config):
     with conn() as c, c.cursor() as cur:
         cur.execute("""insert into release (release_id,spine_version,kb_version,config_version)
@@ -101,7 +109,7 @@ def resolve_allergen_ids(slugs_or_ids):
     return out
 
 # ---------- onboarding ----------
-def upsert_user_and_profile(app_user_id, ans, th, allergen_ids, extras=None):
+def upsert_user_and_profile(app_user_id, ans, th, allergen_ids, extras=None, calibration_completed=False):
     theta_json = _theta_to_json(th)
     extras = extras or {}
     with conn() as c, c.cursor() as cur:
@@ -113,9 +121,10 @@ def upsert_user_and_profile(app_user_id, ans, th, allergen_ids, extras=None):
              veg_days, weaning_present, spice_ceiling, texture_floor, heaviness_ceiling, allergens_cache,
              income_band, blend, adventurousness, time_route, effort_ceiling, variety_pressure, batch_posture,
              theta, onboarding_raw, onboarding_version, logic_version,
-             is_vegan, jain_exclusions, age_band_eldest, age_band_youngest, diet_choice)
+             is_vegan, jain_exclusions, age_band_eldest, age_band_youngest, diet_choice,
+             calibration_completed_at)
           values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s::uuid[],%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,
-                  %s,%s,%s,%s,%s)
+                  %s,%s,%s,%s,%s, case when %s then now() end)
           on conflict (app_user_id) do update set
              home_state=excluded.home_state, current_city=excluded.current_city, region=excluded.region,
              diet=excluded.diet, meat_exclusions=excluded.meat_exclusions, is_jain=excluded.is_jain,
@@ -129,7 +138,8 @@ def upsert_user_and_profile(app_user_id, ans, th, allergen_ids, extras=None):
              onboarding_version=excluded.onboarding_version, logic_version=excluded.logic_version,
              is_vegan=excluded.is_vegan, jain_exclusions=excluded.jain_exclusions,
              age_band_eldest=excluded.age_band_eldest, age_band_youngest=excluded.age_band_youngest,
-             diet_choice=excluded.diet_choice
+             diet_choice=excluded.diet_choice,
+             calibration_completed_at=coalesce(user_profile.calibration_completed_at, excluded.calibration_completed_at)
         """, (app_user_id, th.home_state, ans.get("current_city"), th.region_zone, th.diet,
               list(th.meat_exclusions), th.is_jain, ans.get("veg_days"), th.weaning_present,
               th.spice_ceiling, th.texture_floor, th.heaviness_ceiling, allergen_ids,
@@ -137,7 +147,8 @@ def upsert_user_and_profile(app_user_id, ans, th, allergen_ids, extras=None):
               th.variety_pressure, bool(th.batch_posture),
               Json(theta_json), Json(ans), "Q15-v1", "D-layer v1.0",
               th.is_vegan, extras.get("jain_exclusions"), extras.get("age_band_eldest"),
-              extras.get("age_band_youngest"), extras.get("diet_choice")))
+              extras.get("age_band_youngest"), extras.get("diet_choice"),
+              bool(calibration_completed)))
         # allergen truth rows (safety); cache set above from same ids
         cur.execute("delete from user_allergen where app_user_id=%s", (app_user_id,))
         if allergen_ids:
@@ -239,4 +250,5 @@ def _theta_to_json(th):
     d["allergens"] = list(th.allergens)
     d["active_modes"] = list(th.active_modes)
     d["meat_exclusions"] = list(th.meat_exclusions)
+    d["selected_cuisine_groups"] = list(th.selected_cuisine_groups)   # RFC-CUISINE-001
     return d

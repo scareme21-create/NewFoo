@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 _IST = ZoneInfo("Asia/Kolkata")
 
-from ghar_re import load_config, load_catalogue, recommend
+from ghar_re import load_config, load_catalogue, recommend, assemble_calibration
 from ghar_logging import get_logger, init_logging, shutdown_logging
 from ghar_logging.middleware import RequestLoggingMiddleware
 from ghar_errors import GharError, GharConfigError, SafetyUnavailableError
@@ -21,7 +21,7 @@ from .auth import current_user
 from . import db
 from .models import (RecommendRequest, RecommendResponse, Plate, ThetaStamp,
                      OnboardingRequest, OnboardingResponse, FeedbackRequest, FeedbackResponse,
-                     AnalyticsRequest, AnalyticsResponse)
+                     AnalyticsRequest, AnalyticsResponse, CuisinesResponse)
 from ghar_re import profile as prof
 from .onboarding import normalize_onboarding
 
@@ -125,6 +125,17 @@ async def modes():
         {"key": "weather", "label": "Weather-aware (auto from location)", "type": "boost"},
     ]}
 
+@app.get("/v1/cuisines", response_model=CuisinesResponse)
+async def cuisines():
+    """Live cuisine_group master for the Plan filter (RFC-CUISINE-002) — no static mirror;
+    retiring a group (is_active=false) drops it here with no code change."""
+    if not settings.SUPABASE_DB_URL:
+        raise HTTPException(503, "cuisines requires a database connection")
+    log.info("start | fetching active cuisine groups", extra={"category": "API"})
+    groups = db.list_cuisine_groups()
+    log.info(f"complete | returned {len(groups)} active cuisine groups", extra={"category": "API"})
+    return CuisinesResponse(groups=groups)
+
 @app.post("/v1/onboarding", response_model=OnboardingResponse)
 async def onboarding(req: OnboardingRequest, uid: str | None = Depends(current_user)):
     app_user_id = uid or req.user_id or str(uuid.uuid4())
@@ -134,13 +145,31 @@ async def onboarding(req: OnboardingRequest, uid: str | None = Depends(current_u
     ctx = {"slot": "dinner", "month": now.month}          # neutral ctx; dynamic fields recomputed at recommend
     th = prof.derive_theta(ans, ctx, state.config)
     if settings.SUPABASE_DB_URL:
-        db.upsert_user_and_profile(app_user_id, ans, th, ans.get("allergens", []), extras)
+        db.upsert_user_and_profile(app_user_id, ans, th, ans.get("allergens", []), extras,
+                                   calibration_completed=req.calibration_completed)
     return OnboardingResponse(app_user_id=app_user_id, theta=_theta_stamp(th), stored=bool(settings.SUPABASE_DB_URL))
+
+def _calibration_plate_dicts(cells):
+    """Calibration cells (ghar_re.assemble_calibration) -> the same engine plate-dict shape
+    normal recommend() emits, so _plate_of/_explain_of and db.log_signal's callers need no
+    calibration-specific branch. cell_role rides along as an extra key normal plates don't have."""
+    out = []
+    for rank, c in enumerate(cells, 1):
+        d = c["dish"]
+        out.append({
+            "rank": rank, "plate_type": "single", "heroes": [d.name], "support_carb": None,
+            "why": f"{d.name}: calibration cell", "breakdown": {"hero": c["explain"]},
+            "plate_score": c["explain"]["base"] * c["explain"]["gain"],
+            "cell_role": c["cell_role"],
+        })
+    return out
 
 @app.post("/v1/recommend", response_model=RecommendResponse)
 async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(current_user)):
     if state.catalogue is None:
         raise HTTPException(503, "catalogue not loaded")
+    if req.mode not in ("recommend", "calibration"):
+        raise HTTPException(422, f"unknown mode '{req.mode}' (expected 'recommend' or 'calibration')")
     app_user_id = uid or req.user_id
     if req.profile is not None:
         ans, _ = normalize_onboarding(dict(req.profile))   # accept 5-screen shape here too; identity for old-shape
@@ -152,10 +181,22 @@ async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(cu
     else:
         raise HTTPException(422, "provide profile (dev) or user_id with a stored profile")
     ctx = req.context.model_dump()
+    ctx["cuisine_groups"] = req.cuisine_groups or []          # RFC-CUISINE-001: session-scoped only
     rec_log.info(f"start | user={app_user_id or '-'} household={ans.get('household_type', '-')} "
-                 f"slot={ctx.get('slot')} modes={ctx.get('modes', [])}", extra={"category": "RECOMMENDATION"})
+                 f"mode={req.mode} slot={ctx.get('slot')} modes={ctx.get('modes', [])} cuisine_groups={ctx['cuisine_groups']}",
+                 extra={"category": "RECOMMENDATION"})
     t0 = time.perf_counter()
-    th, plates, stats = recommend(state.catalogue, ans, ctx, state.config, k=req.k)
+    if req.mode == "calibration":
+        # RFC-CALIB-001: a mode on this SAME surface, not a separate endpoint (spec §5) --
+        # normal recommend()'s filters->BASE->GAIN pipeline is untouched; only the assembler
+        # differs (single heroes + cell_role, no pairing/assemble-7). Still logged to
+        # recommendation_pull below like any pull: that's the "shown" record v2 needs to ever
+        # compute shown-not-tapped (the tap itself is the separate /v1/feedback write, spec §5).
+        th, cells = assemble_calibration(state.catalogue, ans, ctx, state.config)
+        plates = _calibration_plate_dicts(cells)
+        stats = {"warnings": [], "eligible": len(plates), "filtered_out": 0, "candidate_plates": len(plates)}
+    else:
+        th, plates, stats = recommend(state.catalogue, ans, ctx, state.config, k=req.k)
     gen_ms = int((time.perf_counter() - t0) * 1000)
     # NOTE: stats.filtered_out is a TOTAL; per-filter (diet/allergen/jain) counts would
     # need an additive change inside frozen ghar_re/engine.py -> deferred to an RFC.
@@ -172,6 +213,16 @@ async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(cu
                         stats.get("candidate_plates", 0), state.release_id, state.versions)
         except Exception as e:
             warnings.append(f"logging skipped: {e}")
+        if ctx["cuisine_groups"]:
+            # RFC-CUISINE-001 §3.5: bank the applied filter + its strength (selection count) as a
+            # v2 training breadcrumb via the existing generic signal channel -- never mutates
+            # user_profile, no schema change (signal_event.payload is already free-form jsonb).
+            try:
+                db.log_signal(app_user_id, "adhoc_filter", datetime.now(timezone.utc),
+                              meal_slot_id=db.REF["meal_slot"].get(ctx.get("slot")), plan_date=ctx.get("date"),
+                              payload={"cuisine_groups": ctx["cuisine_groups"], "selection_count": len(ctx["cuisine_groups"])})
+            except Exception as e:
+                warnings.append(f"adhoc_filter logging skipped: {e}")
 
     out = [_plate_of(p) for p in plates]
     return RecommendResponse(pull_id=pull_id, config_stamp=state.config_stamp,
@@ -232,6 +283,7 @@ def _plate_of(p):
         tags=(_tags_of(hero) if hero else []),
         image_public_id=(db.REF["dish_image"].get(str(hero.id)) if hero else None),
         plate_score=p["plate_score"], why=p["why"], explain=_explain_of(p),
+        cell_role=p.get("cell_role"),
     )
 
 def _explain_of(p):

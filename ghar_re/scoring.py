@@ -22,6 +22,14 @@ def m_palette(dish, th, rho_disc):
     if dish.scope_tier=="experimental": val *= rho_disc
     return max(0.0,min(1.0,val))
 
+def m_cuisine_pref(dish, th):
+    """RFC-CUISINE-001 §3.1: request-time soft cuisine boost. Keys on dish.cuisine_group (the
+    22-row master granularity the user selects) -- a DIFFERENT granularity from m_palette's
+    8-zone map; the two compose additively, never merged. Positive-influence only: matching
+    dishes are boosted, non-matching are never demoted by this term. Inert (0.0 for every dish)
+    when no cuisine filter is set -- th.selected_cuisine_groups is empty by default."""
+    return 1.0 if dish.cuisine_group in th.selected_cuisine_groups else 0.0
+
 def m_slot(dish, th):
     return 1.0 if th.slot in dish.meal_slots else 0.0
 
@@ -95,17 +103,41 @@ def m_prior(dish, th, region_slot_prior):
             total += boost
     return total
 
-def m_weather(dish, th, magnitude):
-    """signed transient [-1,1]*magnitude applied. Resolves toward comfort tags."""
+_WEATHER_CONDITION = {"rain":"rain_monsoon", "hot":"summer_heatwave", "cold":"winter_cold"}
+
+def _comfort_set(condition, home_state, local_state, comfort_hero):
+    """RFC-KB-002 §3.1/§3.2: the household's regional comfort set for a weather condition =
+    UNION(home, local) -- UNWEIGHTED, UNRANKED, DEDUPLICATED (a boolean set-membership gate, not
+    a scalar blend -- deliberately NOT D4's blended `region` field, KB-F12 stays deferred).
+    Per-state resolution: named sub-zone (KB §R3's own keys) -> broad zone -> empty (fail open;
+    an unmapped state or an unauthored cell is a disclosed coverage gap, not a bug -- KB-F13)."""
+    cell = comfort_hero.get(condition, {})
+    def resolve(state):
+        sub = R.SUBZONE_OF_STATE.get(state)
+        if sub and sub in cell: return frozenset(cell[sub])
+        broad = R.zone_of_state(state)
+        if broad in cell: return frozenset(cell[broad])
+        return frozenset()
+    return resolve(home_state) | resolve(local_state)
+
+def m_weather(dish, th, magnitude, comfort_hero):
+    """signed transient [-1,1]*magnitude applied. RFC-KB-002: positive branches (rain/summer-
+    cool/winter-warm) additionally require the dish to be in the household's OWN regional
+    comfort_set (Core Spine §B7: 'NOT a generic pan-India pakora') -- a narrowing AND, not an
+    extra bonus. Negative/demote branches stay generic/ungated (the spec ties no regional set to
+    them; they encode universal weather-inappropriateness)."""
     we=set(dish.weather_affinity); rich = set(dish.richness)
+    condition = _WEATHER_CONDITION.get(th.weather)
+    comfort_set = _comfort_set(condition, th.home_state, th.current_state, comfort_hero) if condition else frozenset()
     if th.weather=="rain":
-        if "rainy" in we or ("deep_fried" in dish.cooking_method or "fried" in dish.cooking_method): return +magnitude
+        if ("rainy" in we or "deep_fried" in dish.cooking_method or "fried" in dish.cooking_method) \
+           and dish.slug in comfort_set: return +magnitude
         if "raw" in dish.cooking_method: return -magnitude
     if th.weather=="hot":
-        if we & R.WE_COOL: return +magnitude
+        if (we & R.WE_COOL) and dish.slug in comfort_set: return +magnitude
         if rich & {"buttery","creamy","ghee_rich","oily"} or (dish.spice or 0)>=4: return -magnitude
     if th.weather=="cold":
-        if "cold_weather" in we or rich & {"ghee_rich","buttery"}: return +magnitude
+        if ("cold_weather" in we or rich & {"ghee_rich","buttery"}) and dish.slug in comfort_set: return +magnitude
     return 0.0
 
 # ---------- BASE ----------
@@ -113,14 +145,19 @@ def base_score(dish, th, cfg):
     W=cfg["base_weights"]["base_weights"]
     mag=cfg["weather_rules"]["magnitude"]
     p2=cfg["derivation_params"]["D2_time_route"]
+    # RFC-CUISINE-001 §3.3: conf_k authority hook (Core Spine §B9) -- an explicit cuisine
+    # request lowers the household's standing regional-palette authority for THIS request only
+    # (never mutates th / the stored profile). 1.0 (no dampening) when no filter is set.
+    conf_palette = 1.0 if not th.selected_cuisine_groups else W["PALETTE_DAMP_ON_CUISINE"]
     parts={}
-    parts["palette"]=W["W_PALETTE"]*m_palette(dish,th,th.rho_disc)
+    parts["palette"]=W["W_PALETTE"]*conf_palette*m_palette(dish,th,th.rho_disc)
+    parts["cuisine_pref"]=W["W_CUISINE_PREF"]*m_cuisine_pref(dish,th)
     parts["slot"]   =W["W_SLOT"]*m_slot(dish,th)
     parts["season"] =W["W_SEASON"]*m_season(dish,th)
     parts["sig"]    =W["W_SIG"]*float(dish.sig or 0)
     parts["age"]    =W["W_AGE"]*m_age(dish,th)
     parts["house"]  =W["W_HOUSE"]*m_household(dish,th)
-    parts["weather"]=W["W_WEATHER"]*m_weather(dish,th,mag)
+    parts["weather"]=W["W_WEATHER"]*m_weather(dish,th,mag,cfg["knowledge_base"]["comfort_hero"])
     parts["cadence"]=W["W_CADENCE"]*m_cadence(dish,th,cfg["base_weights"]["cadence"]["k_weekend"])
     parts["prior"]  =m_prior(dish,th,cfg["knowledge_base"]["region_slot_prior"])
     # D2 effort module

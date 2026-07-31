@@ -9,6 +9,14 @@ generated_on: 2026-07-07
 #   Spec source S2 B9 lists these weights as "starting numbers to tune" — form unchanged. 11/11 functional checks pass.
 # RFC-CADENCE-001 (2026-07-29): new module m_cadence (D6 non_veg_cadence, demotion-only soft nudge).
 #   W_CADENCE/k_weekend are tunable starting points, not spec-derived (see the RFC's tuning note).
+# RFC-CUISINE-001 (2026-07-30): new module m_cuisine_pref (request-time soft cuisine boost) +
+#   context-aware conf_k on m_palette (dampens the home-palette anchor only while a cuisine filter
+#   is active). W_CUISINE_PREF is documented in the RFC as "~0.9 x W_PALETTE" against the frozen
+#   spec's B9 default of W_PALETTE=1.00 -- the LIVE W_PALETTE is 1.25 (RFC-TUNE-001, applied before
+#   this RFC was authored). Shipped at the RFC's literal default (0.90) unchanged: the frozen
+#   proof-test (South-selection visibly leans, North still present, nothing excluded) is verified
+#   against the REAL 1.25 anchor in validate.py, not the RFC's illustrative 1.00 example, and it
+#   holds. Flagged for the founder; re-tune later if real usage says otherwise.
 
 # Ghar RE — BASE score weights   [SOURCE: Core Spine FROZEN §S2 PART B + RFC-CADENCE-001]
 # BASE = sum_k W_k * conf_k * m_k(dish|profile,ctx)   (conf_k = 1.0 in v1)
@@ -22,6 +30,8 @@ base_weights:
   W_SEASON:  0.25   # standing season baseline
   W_EFFORT:  0.40   # D2 effort module (context-dependent)
   W_CADENCE: 0.30   # D6 non-veg cadence nudge (signed, demotion-only)  [RFC-CADENCE-001]
+  W_CUISINE_PREF: 0.90              # request-time cuisine boost  [RFC-CUISINE-001] (0 disables)
+  PALETTE_DAMP_ON_CUISINE: 0.60     # m_palette conf_k while a cuisine filter is active  [RFC-CUISINE-001] (1.0 disables)
 confidence:
   all_conf_k: 1.0   # v1 pins every module confidence to 1.0; v2 calibrates [SP-F3]
 cadence:

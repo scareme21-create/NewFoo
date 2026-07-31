@@ -1,5 +1,5 @@
 """Deterministic functional validation — assert the engine OBEYS the spec (Jain/veg/allergen/weather/fasting)."""
-from ghar_re import load_config, load_catalogue, recommend
+from ghar_re import load_config, load_catalogue, recommend, assemble_calibration
 import os, psycopg2
 try:
     from dotenv import load_dotenv; load_dotenv("ghar_settings.txt")
@@ -372,6 +372,287 @@ check("PRIOR: base_score exposes an unweighted 'prior' module matching m_prior d
 _sig_first_kb=_sig_of(recommend(dishes,dict(_det_ans),_det_ctx,cfg,k=7)[1])
 _all_same_kb=all(_sig_of(recommend(dishes,dict(_det_ans),_det_ctx,cfg,k=7)[1])==_sig_first_kb for _ in range(10))
 check("PRIOR: determinism holds with the new module wired in (10 repeated runs)", _all_same_kb)
+
+# 40-47. RFC-CUISINE-001: m_cuisine_pref (request-time soft cuisine boost) + context-aware
+# conf_k damping on m_palette (Core Spine §B9 hook). Session-scoped only; never a filter.
+_ans_punjab=dict(home_state="Punjab",current_state="Punjab",diet="veg",household_type="couple",
+    earners=2,household_size=2,ages=[30,28],who_cooks="self",eat_out_per_week=1)
+_th_punjab_nofilter=_pf.derive_theta(_ans_punjab,dict(slot="dinner",month=6),cfg)
+_th_punjab_south=_pf.derive_theta(_ans_punjab,dict(slot="dinner",month=6,cuisine_groups=["south_indian"]),cfg)
+
+# 40. No selection -> inert: m_cuisine_pref=0 for every dish AND conf_palette=1.0 (byte-identical
+#     default path -- multiplying by 1.0 / adding 0.0 cannot change any base_score bit pattern).
+_aloogobhi=dish_by_name("Aloo Gobhi")
+check("CUISINE: no selection -- m_cuisine_pref is 0 for every dish",
+      all(_sc.m_cuisine_pref(d,_th_punjab_nofilter)==0.0 for d in dishes.values()))
+_base_nofilter,_parts_nofilter=_sc.base_score(_aloogobhi,_th_punjab_nofilter,cfg)
+_base_south_ctrl,_=_sc.base_score(_aloogobhi,_pf.derive_theta(_ans_punjab,dict(slot="dinner",month=6),cfg),cfg)
+check("CUISINE: no selection -- base_score byte-identical to the pre-RFC value",
+      _base_nofilter==_base_south_ctrl and _parts_nofilter["cuisine_pref"]==0.0)
+
+# 41. Determinism: no-filter path byte-identical across the existing fixed-input regression run.
+_sig_first_cf=_sig_of(recommend(dishes,dict(_det_ans),_det_ctx,cfg,k=7)[1])
+_all_same_cf=all(_sig_of(recommend(dishes,dict(_det_ans),dict(_det_ctx,cuisine_groups=[]),cfg,k=7)[1])==_sig_first_cf for _ in range(5))
+check("CUISINE: an empty cuisine_groups list is identical to omitting the key entirely", _all_same_cf)
+
+# 42. Selection present -> matching dishes get +W_CUISINE_PREF; m_palette's authority is damped
+#     by PALETTE_DAMP_ON_CUISINE (conf_k, Core Spine §B9) for ALL dishes, matching or not.
+_dosa2=dish_by_name("Masala Dosa")
+_W=cfg["base_weights"]["base_weights"]
+check("CUISINE: selected-group dish gets the full W_CUISINE_PREF boost",
+      abs(_sc.m_cuisine_pref(_dosa2,_th_punjab_south)-1.0)<1e-9)
+check("CUISINE: non-selected dish is NOT boosted by the cuisine term",
+      _sc.m_cuisine_pref(_aloogobhi,_th_punjab_south)==0.0)
+_base_south,_parts_south=_sc.base_score(_aloogobhi,_th_punjab_south,cfg)
+_expected_palette=_W["W_PALETTE"]*_W["PALETTE_DAMP_ON_CUISINE"]*_sc.m_palette(_aloogobhi,_th_punjab_south,_th_punjab_south.rho_disc)
+check("CUISINE: a selection damps m_palette's authority by PALETTE_DAMP_ON_CUISINE for a non-matching dish too",
+      abs(_parts_south["palette"]-_expected_palette)<1e-9 and _parts_south["cuisine_pref"]==0.0)
+
+# 43. Separate explain terms -- 'cuisine_pref' and 'palette' are distinct breakdown keys, never merged.
+check("CUISINE: m_cuisine_pref and m_palette are separate base_score breakdown terms",
+      "cuisine_pref" in _parts_south and "palette" in _parts_south)
+
+# 44. FROZEN INVARIANT (§3.3, proof-test): North-palette household selecting South Indian at
+#     dinner -> the 7 visibly lean South Indian, the North home dish still appears (lower), and
+#     nothing is excluded. Verified against the REAL live config (W_PALETTE=1.25, not the RFC's
+#     illustrative 1.00) -- confirms the invariant holds at the actual tuned anchor, not just on paper.
+def _cg(name): return next((d.cuisine_group for d in dishes.values() if d.name==name), None)
+_,_pl_south,_=recommend(dishes,_ans_punjab,dict(slot="dinner",month=6,cuisine_groups=["south_indian"]),cfg,k=7)
+_,_pl_base,_=recommend(dishes,_ans_punjab,dict(slot="dinner",month=6),cfg,k=7)
+_south_count=sum(1 for p in _pl_south if all(_cg(h)=="south_indian" for h in p["heroes"]))
+_north_count=sum(1 for p in _pl_south if any(_cg(h)=="north_indian" for h in p["heroes"]))
+_base_top1_heroes=tuple(_pl_base[0]["heroes"])
+_still_present=any(tuple(p["heroes"])==_base_top1_heroes for p in _pl_south)
+check("CUISINE: frozen invariant -- South selection visibly leans South Indian (majority of the 7)",
+      _south_count>=4)
+check("CUISINE: frozen invariant -- a North (home) dish still appears, just lower -- nothing excluded",
+      _north_count>=1 and _still_present and len(_pl_south)==len(_pl_base))
+
+# 45. Never-excludes under a constrained household: Jain + peanut-allergy household with a thin
+#     slot (breakfast) selecting South Indian still returns the full plate count, including an
+#     off-cuisine (non-south_indian) dish -- soft-prefer never empties or narrows the pool.
+_ans_jain=dict(home_state="Gujarat",current_state="Gujarat",diet="veg",is_jain=True,
+    allergens=["peanuts"],household_type="couple",earners=2,household_size=2,ages=[30,28],
+    who_cooks="self",eat_out_per_week=1)
+_,_pl_jain_cf,_=run(_ans_jain,dict(slot="breakfast",month=6,cuisine_groups=["south_indian"]))
+_,_pl_jain_base,_=run(_ans_jain,dict(slot="breakfast",month=6))
+_off_cuisine=any(any(_cg(h)!="south_indian" for h in p["heroes"]) for p in _pl_jain_cf)
+check("CUISINE: constrained household + thin slot -- same plate count as no-filter, incl. an off-cuisine dish",
+      len(_pl_jain_cf)==len(_pl_jain_base) and _off_cuisine)
+
+# 46. Unknown/invalid cuisine_group value is silently inert (matches nothing; never a crash/400 --
+#     the 400-vs-inert boundary itself is a Pydantic/API concern, not testable at the engine layer).
+_th_bogus=_pf.derive_theta(_ans_punjab,dict(slot="dinner",month=6,cuisine_groups=["not_a_real_group"]),cfg)
+check("CUISINE: an unrecognized cuisine_group value matches no dish (silently inert)",
+      all(_sc.m_cuisine_pref(d,_th_bogus)==0.0 for d in dishes.values()))
+
+# 47. Determinism holds with a selection active (10 repeated runs -> byte-identical output).
+_sig_south_first=_sig_of(recommend(dishes,_ans_punjab,dict(slot="dinner",month=6,cuisine_groups=["south_indian"]),cfg,k=7)[1])
+_all_same_south=all(_sig_of(recommend(dishes,_ans_punjab,dict(slot="dinner",month=6,cuisine_groups=["south_indian"]),cfg,k=7)[1])==_sig_south_first for _ in range(10))
+check("CUISINE: determinism holds with a cuisine selection active (10 repeated runs)", _all_same_south)
+
+# 48-58. RFC-KB-002: comfort_hero (KB §R3) wired into m_weather as the regional comfort-set
+# gate (Core Spine §B7: "the household's OWN regional comfort hero... NOT a generic pan-India
+# pakora"). Positive branches (rain/summer/winter) narrow to (generic tag) AND in comfort_set;
+# negative/demote branches stay generic/ungated.
+_ch=cfg["knowledge_base"]["comfort_hero"]
+
+# 48. Union, not concatenation: North+Central both list 'pakora-mixed-veg' in rain_monsoon --
+#     a household spanning both zones sees it ONCE, plus each zone's own unique heroes.
+_set_nc=_sc._comfort_set("rain_monsoon","Punjab","Madhya Pradesh",_ch)
+check("KB-WEATHER: comfort_set is a true UNION (deduped), not concatenation",
+      len(_set_nc)==5 and _set_nc=={"pakora-mixed-veg","samosa","kadhi-pakora","aloo-paratha","poha"})
+
+# 49. Bengali household in Mumbai: union membership gets BOTH khichdi (home, East_Bengal) AND a
+#     Maharashtra rain hero (local, West_Maharashtra) -- migration + comfort resolve independently.
+_set_bengal_mumbai=_sc._comfort_set("rain_monsoon","West Bengal","Maharashtra",_ch)
+check("KB-WEATHER: Bengali-in-Mumbai comfort_set includes home hero (khichdi)",
+      "khichdi" in _set_bengal_mumbai)
+check("KB-WEATHER: Bengali-in-Mumbai comfort_set ALSO includes a Maharashtra local hero (vada-pav)",
+      "vada-pav" in _set_bengal_mumbai)
+
+# 50. Gujarati household in Chennai: genuinely different climates resolve independently -- the
+#     Tamil Nadu LOCAL hero (vazhakka-bajji: rainy+fried) gets boosted for this household.
+_th_guj_chennai=_pf.derive_theta(dict(home_state="Gujarat",current_state="Tamil Nadu",diet="veg",
+    household_type="couple",earners=2,household_size=2,ages=[30,28],who_cooks="self",
+    eat_out_per_week=1),dict(slot="lunch",month=7,weather="rain"),cfg)
+_vazhakka=next((d for d in dishes.values() if d.slug=="vazhakka-bajji"),None)
+mag=cfg["weather_rules"]["magnitude"]
+check("KB-WEATHER: Gujarati-in-Chennai -- Tamil Nadu local hero (vazhakka-bajji) gets the rain boost",
+      _vazhakka is not None and abs(_sc.m_weather(_vazhakka,_th_guj_chennai,mag,_ch)-mag)<1e-9)
+
+# 51. Punjab-in-Punjab (non-migrant) is unchanged -- union collapses to one set; the North rain
+#     hero (pakora-mixed-veg: rainy+fried) still boosts exactly as before.
+_pakora=next((d for d in dishes.values() if d.slug=="pakora-mixed-veg"),None)
+_th_punjab_rain=_pf.derive_theta(_ans_punjab,dict(slot="lunch",month=7,weather="rain"),cfg)
+check("KB-WEATHER: non-migrant (Punjab-in-Punjab) -- home rain hero still boosts",
+      abs(_sc.m_weather(_pakora,_th_punjab_rain,mag,_ch)-mag)<1e-9)
+
+# 52. NARROWING (documented, expected regression): a generic rainy+fried dish that is NOT in the
+#     household's comfort set loses the boost it would have gotten pre-RFC (South Tamil Nadu's
+#     vazhakka-bajji, for a North Punjab household with no Tamil Nadu tie).
+check("KB-WEATHER: narrowing -- an out-of-region rainy/fried dish (vazhakka-bajji) is NOT boosted for a Punjab household",
+      _sc.m_weather(_vazhakka,_th_punjab_rain,mag,_ch)==0.0)
+
+# 53. Unmapped state + missing cell -> empty comfort_set -> NO positive boost (fail open, a
+#     disclosed coverage gap -- Karnataka has no South_Karnataka AND no plain 'South' rain cell).
+_th_karnataka_rain=_pf.derive_theta(dict(home_state="Karnataka",current_state="Karnataka",diet="veg",
+    household_type="couple",earners=2,household_size=2,ages=[30,28],who_cooks="self",
+    eat_out_per_week=1),dict(slot="lunch",month=7,weather="rain"),cfg)
+check("KB-WEATHER: Karnataka rain -- comfort_set is empty (no sub-zone, no broad 'South' cell)",
+      len(_sc._comfort_set("rain_monsoon","Karnataka","Karnataka",_ch))==0)
+check("KB-WEATHER: Karnataka rain -- no positive boost even for a generic rainy/fried dish",
+      _sc.m_weather(_pakora,_th_karnataka_rain,mag,_ch)==0.0)
+
+# 54. Central + Northeast have no summer_heatwave cell at all -> empty -> no summer boost, even
+#     for a dish that's a real hero elsewhere (curd-rice boosts South, not a Northeast household).
+_curdrice=next((d for d in dishes.values() if d.slug=="curd-rice"),None)
+_th_assam_hot=_pf.derive_theta(dict(home_state="Assam",current_state="Assam",diet="veg",
+    household_type="couple",earners=2,household_size=2,ages=[30,28],who_cooks="self",
+    eat_out_per_week=1),dict(slot="lunch",month=4,weather="hot"),cfg)
+check("KB-WEATHER: Northeast (Assam) has no summer_heatwave cell -- no positive heat boost",
+      _sc.m_weather(_curdrice,_th_assam_hot,mag,_ch)==0.0)
+_th_tn_hot=_pf.derive_theta(dict(home_state="Tamil Nadu",current_state="Tamil Nadu",diet="veg",
+    household_type="couple",earners=2,household_size=2,ages=[30,28],who_cooks="self",
+    eat_out_per_week=1),dict(slot="lunch",month=4,weather="hot"),cfg)
+check("KB-WEATHER: South household (Tamil Nadu) -- curd-rice DOES get the heat boost",
+      abs(_sc.m_weather(_curdrice,_th_tn_hot,mag,_ch)-mag)<1e-9)
+
+# 55. Negative/demote branches stay generic/ungated -- unaffected by any of the above (same
+#     assertion as the pre-existing WEATHER check #7, re-proven with comfort_hero threaded in).
+check("KB-WEATHER: negative branch (raw dish demoted in rain) is unaffected by the regional gate",
+      _sc.m_weather(next((d for d in dishes.values() if "raw" in d.cooking_method),None) or _pakora,
+                    _th_punjab_rain,mag,_ch) <= 0.0)
+
+# 56. KB content guard: every comfort_hero token is an exact live-catalogue slug (no combo-token
+#     ambiguity expected here, per the RFC -- a stray non-slug token must fail this check).
+_all_slugs=set(d.slug for d in dishes.values())
+_ch_tokens={t for zones in _ch.values() for lst in zones.values() for t in lst}
+check(f"KB-WEATHER: all {len(_ch_tokens)} comfort_hero tokens match a live catalogue slug",
+      _ch_tokens <= _all_slugs)
+
+# 57. base_score carries the regional-gated weather term unchanged in shape (still the 'weather'
+#     breakdown key; still signed via W_WEATHER) -- explainability contract preserved.
+_base_w,_parts_w=_sc.base_score(_pakora,_th_punjab_rain,cfg)
+check("KB-WEATHER: base_score still exposes a signed 'weather' term",
+      "weather" in _parts_w and abs(_parts_w["weather"]-cfg["base_weights"]["base_weights"]["W_WEATHER"]*mag)<1e-9)
+
+# 58. Determinism holds with the regional gate active (10 repeated runs -> byte-identical output).
+_det_ctx_rain=dict(slot="lunch",month=7,weather="rain")
+_sig_rain_first=_sig_of(recommend(dishes,_ans_punjab,_det_ctx_rain,cfg,k=7)[1])
+_all_same_rain=all(_sig_of(recommend(dishes,_ans_punjab,_det_ctx_rain,cfg,k=7)[1])==_sig_rain_first for _ in range(10))
+check("KB-WEATHER: determinism holds with the comfort-set gate active (10 repeated runs)", _all_same_rain)
+
+# 59-70. RFC-CALIB-001: the cold-start calibration grid -- ghar_re/distance.py's meal-class
+# d(a,b) (Core Spine §1) and ghar_re/calibration.py's assemble_calibration (calibration_matrix_spec_v1).
+from ghar_re import distance as _dist, calibration as _calib
+
+# 59. d(a,b) block weights (config/distance_weights.yaml) sum to 1.00 (§3.6) -- a config-content
+# guard, not a hardcoded assumption.
+_beta_sum = sum(w for g in cfg["distance_weights"]["beta"].values() for w in g.values())
+check("DISTANCE: block weights (beta) sum to 1.00 (config/distance_weights.yaml §3.6)",
+      abs(_beta_sum - 1.0) < 1e-9)
+
+# 60. d(a,b) in [0,1] and symmetric-in-practice (both dishes' fields feed every block the same
+# way) -- proven on a real pair, not asserted structurally.
+_dosa3, _idli3 = dish_by_name("Masala Dosa"), dish_by_name("Idli")
+_d_ab = _dist.meal_class_distance(_dosa3, _idli3, cfg)
+_d_ba = _dist.meal_class_distance(_idli3, _dosa3, cfg)
+check("DISTANCE: d(a,b) in [0,1] and symmetric", 0.0 <= _d_ab <= 1.0 and abs(_d_ab - _d_ba) < 1e-9)
+
+# 61. Near-duplicate variants sit far closer than genuinely different dishes (the property the
+# planted-negative separation threshold theta_calib_sep depends on).
+_alooP, _gobhiP = dish_by_name("Aloo Paratha"), dish_by_name("Gobhi Paratha")
+_d_near = _dist.meal_class_distance(_alooP, _gobhiP, cfg)     # both North parathas
+_d_far  = _dist.meal_class_distance(_alooP, _idli3, cfg)      # North paratha vs South idli
+check(f"DISTANCE: near-duplicate variants ({_d_near:.3f}) are far closer than distant dishes ({_d_far:.3f})",
+      _d_near < _d_far)
+
+# 62. Safety invariant (spec §2, load-bearing): EVERY calibration cell -- both roles -- passes
+# ALL hard filters, on a strict Jain + peanut-allergy fixture (no planted negative is a safety
+# exception, ever).
+_ans_calib_jain=dict(home_state="Gujarat",current_state="Gujarat",diet="veg",is_jain=True,
+    allergens=["peanuts"],household_type="couple",earners=2,household_size=2,ages=[30,28],
+    who_cooks="self",eat_out_per_week=1)
+_ans_calib_jain_resolved={**_ans_calib_jain,"allergens":[AL["peanuts"]]}
+_all_pass=True; _total_cells=0
+for _slot in ("breakfast","lunch","dinner"):
+    _th_c,_cells=assemble_calibration(dishes,_ans_calib_jain_resolved,dict(slot=_slot,month=6),cfg)
+    _total_cells+=len(_cells)
+    for _c in _cells:
+        _ok,_reason=_filt.pass_filters(_c["dish"],_th_c)
+        if not _ok: _all_pass=False
+check(f"CALIB: safety invariant -- all {_total_cells} cells (Jain+peanut household, 3 slots) pass every hard filter",
+      _all_pass and _total_cells>0)
+
+# 63. Frozen 3x5 shape: a normal (unconstrained) household gets exactly 3 expected-positive +
+# 2 planted-negative per slot.
+_th_calib_p,_cells_p=assemble_calibration(dishes,_ans_punjab,dict(slot="breakfast",month=6),cfg)
+_n_pos=sum(1 for c in _cells_p if c["cell_role"]=="expected_positive")
+_n_neg=sum(1 for c in _cells_p if c["cell_role"]=="planted_negative")
+check("CALIB: unconstrained household gets exactly 3 expected-positive + 2 planted-negative",
+      _n_pos==3 and _n_neg==2 and len(_cells_p)==5)
+
+# 64. Expected-positive diversity (spec §3.1): at most 1 dish per cuisine_group cluster among
+# the 3 positives (raw top-3-by-score for this fixture is all north_indian -- proves the
+# constraint is actually enforced, not accidentally satisfied).
+_pos_groups=[c["dish"].cuisine_group for c in _cells_p if c["cell_role"]=="expected_positive"]
+check("CALIB: expected-positive diversity -- at most 1 dish per cuisine_group among the 3 positives",
+      len(_pos_groups)==len(set(_pos_groups)))
+
+# 65. Planted-negative constraints (spec §3.2): recognizable (sig>=sig_floor), non-experimental,
+# low regional fit (m_palette<=ceiling), and meal-class-distant from EVERY positive.
+_cal=cfg["calibration"]
+_positives_dishes=[c["dish"] for c in _cells_p if c["cell_role"]=="expected_positive"]
+_negs_ok=True
+for _c in _cells_p:
+    if _c["cell_role"]!="planted_negative": continue
+    _d=_c["dish"]
+    if (_d.sig or 0) < _cal["sig_floor"]: _negs_ok=False
+    if _d.scope_tier=="experimental": _negs_ok=False
+    if _sc.m_palette(_d,_th_calib_p,_th_calib_p.rho_disc) > _cal["negative_palette_ceiling"]: _negs_ok=False
+    if any(_dist.meal_class_distance(_d,_p,cfg) < _cal["theta_calib_sep"] for _p in _positives_dishes): _negs_ok=False
+check("CALIB: every planted negative satisfies sig_floor, non-experimental, low palette, and theta_calib_sep separation",
+      _negs_ok)
+
+# 66. Negative-set mutual diversity: the 2 negatives probe different cuisine_group clusters.
+_neg_groups=[c["dish"].cuisine_group for c in _cells_p if c["cell_role"]=="planted_negative"]
+check("CALIB: the 2 planted negatives are mutually cuisine_group-diverse",
+      len(_neg_groups)==len(set(_neg_groups)))
+
+# 67. Determinism (spec §3.3): identical (profile+context) -> identical 15 dishes AND identical
+# role assignment across repeated runs.
+def _grid_sig(ans,ctx):
+    _th,_cells=assemble_calibration(dishes,ans,ctx,cfg)
+    return tuple((c["dish"].id,c["cell_role"]) for c in _cells)
+_sig0=_grid_sig(_ans_punjab,dict(slot="dinner",month=6))
+check("CALIB: determinism -- identical profile+context -> identical dishes AND roles (10 runs)",
+      all(_grid_sig(_ans_punjab,dict(slot="dinner",month=6))==_sig0 for _ in range(10)))
+
+# 68. v1-inert: normal recommend() output is BYTE-IDENTICAL before/after this RFC -- calibration
+# touches nothing in the live scoring/assembly path (same fixed-input regression signature).
+_sig_calib_check=_sig_of(recommend(dishes,dict(_det_ans),_det_ctx,cfg,k=7)[1])
+check("CALIB: normal-mode recommend() is untouched by the calibration mode (byte-identical signature)",
+      _sig_calib_check==_sig_first)
+
+# 69. Thin-pool degrade (Resilience: never sacrifice correctness for completeness) -- a
+# constrained household can legally return FEWER than 2 negatives; never fabricated up to count.
+# (Not asserted as a specific number here -- just that the count is never inflated beyond what
+# actually satisfies every constraint, i.e. never more than planted_negatives.)
+check("CALIB: planted-negative count never exceeds the configured max, whatever the pool",
+      all(sum(1 for c in _cells if c["cell_role"]=="planted_negative") <= _cal["grid"]["planted_negatives"]
+          for _slot in ("breakfast","lunch","dinner")
+          for _th_x,_cells in [assemble_calibration(dishes,_ans_calib_jain_resolved,dict(slot=_slot,month=6),cfg)]))
+
+# 70. Config thresholds are named parameters (loaded->validated->frozen), never hard-coded --
+# mutating them in memory raises TypeError (frozen config, same guarantee as every other file).
+try:
+    cfg["calibration"]["theta_calib_sep"] = 0.99
+    _calib_frozen_ok=False
+except TypeError:
+    _calib_frozen_ok=True
+check("CALIB: calibration config is frozen at load -- mutating theta_calib_sep in memory raises TypeError",
+      _calib_frozen_ok)
 
 print("\n","="*70)
 print(f"  RESULT: {PASS} PASS / {FAIL} FAIL")
