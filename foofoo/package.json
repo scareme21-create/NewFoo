@@ -6,6 +6,7 @@
     "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo-google-fonts/mukta": "^0.4.1",
     "@expo/ui": "~56.0.15",
+    "@sentry/react-native": "~7.11.0",
     "@supabase/supabase-js": "^2.110.8",
     "expo": "~56.0.8",
     "expo-constants": "~56.0.16",

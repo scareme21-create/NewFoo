@@ -14,6 +14,12 @@ export const API_BASE_URL = "http://192.168.1.5:8080";
 // Once set, dish photos appear automatically on the Plan page.
 export const CLOUDINARY_CLOUD_NAME = "dylo8xspn";
 
+// Your Sentry DSN (find it at sentry.io → your project → Settings → Client Keys (DSN)).
+// Leave it "" until you've created a Sentry project — crash reporting just stays off, no error.
+// Once set, JS crashes + unhandled errors are reported automatically (requires a native
+// rebuild, not just a reload — this touches app.json's native plugin config).
+export const SENTRY_DSN = "";
+
 // ---- leave below as-is ----
 export const API = {
   onboarding: `${API_BASE_URL}/v1/onboarding`,

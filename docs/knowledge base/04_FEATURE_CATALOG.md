@@ -318,3 +318,41 @@ render-smoke test proves the page mounts and degrades to the sample day when
 `/v1/recommend` is unreachable. Backend correctness (`/v1/recommend`,
 `/v1/feedback`, `/v1/analytics`) is covered separately by `ghar_re/validate.py`
 + `tests/test_resilience.py`.
+
+---
+
+## F-009 — Crash reporting (Sentry)
+
+**Purpose.** Know when the app crashes in the field instead of relying on the
+founder (non-technical) to notice and describe it. **Status.** Code wired;
+**inert until you create a Sentry project** — `SENTRY_DSN` is `""` in
+`foofoo/src/config.ts`, same soft-disable convention as `CLOUDINARY_CLOUD_NAME`
+(empty → feature off, no error). **Spec.** None — pure operational tooling, no
+frozen spec governs it.
+
+**Wiring.** `@sentry/react-native` (`~7.11.0`, installed via `npx expo install`
+so the version matches Expo SDK 56). `foofoo/src/lib/errorReporting.ts` —
+`initErrorReporting()` calls `Sentry.init()` only if `SENTRY_DSN` is set
+(`sendDefaultPii: false`, matching the backend logging spec's no-PII rule;
+`tracesSampleRate: 0` — crash/error reporting only, no performance tracing in
+v1). Called once at the top of `foofoo/src/app/_layout.tsx`, before anything
+renders, so it can catch errors from the very first frame. The whole app is
+wrapped in Sentry's `<ErrorBoundary>` (outside `ThemeProvider`, so it still
+catches an error inside the theme provider itself) with a plain, theme-
+independent fallback screen ("Something went wrong. Please restart the app.")
+instead of a white-screen crash. `npx expo install` auto-added the
+`@sentry/react-native` config plugin to `app.json`'s `plugins` array (native
+build integration — source maps, native crash hooks).
+
+**Your action to activate it:**
+1. Create a project at sentry.io (React Native platform).
+2. Copy its DSN (Settings → Client Keys) into `SENTRY_DSN` in
+   `foofoo/src/config.ts` — same file/pattern as the Cloudinary cloud name.
+3. **Requires a native rebuild, not just a reload** — this touches
+   `app.json`'s native plugin config, same as `expo-location`/`expo-font`
+   before it. A plain Expo Go / Metro reload will NOT pick it up.
+
+**Not done.** No performance tracing (`tracesSampleRate: 0`), no source-map
+upload configuration for EAS builds (needs `SENTRY_ORG`/`SENTRY_PROJECT`/
+`SENTRY_AUTH_TOKEN` as EAS build secrets once a project exists — out of scope
+until then), no user-context tagging (would need care not to send PII).

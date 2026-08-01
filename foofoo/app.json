@@ -42,7 +42,8 @@
         {
           "locationWhenInUsePermission": "Ghar uses your location to surface locally available ingredients and a more relevant meal plan."
         }
-      ]
+      ],
+      "@sentry/react-native"
     ],
     "experiments": {
       "typedRoutes": true,

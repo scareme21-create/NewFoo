@@ -102,3 +102,11 @@ init/shutdown, middleware, recommendation + `/health`), `ghar_api/app/db.py`
 **Backend files now resilience-wired:** `ghar_api/app/main.py` (handlers installed,
 startup fail-fast), `ghar_api/app/db.py` (retry + timeout + psycopg2→taxonomy),
 `ghar_api/app/settings.py` (`GHAR_ENV`).
+
+## Crash reporting — see F-009
+| File | Layer | Purpose |
+|---|---|---|
+| `foofoo/src/lib/errorReporting.ts` | Data | `initErrorReporting()`, re-exports Sentry's `ErrorBoundary` |
+| `foofoo/src/app/_layout.tsx` | UI | Calls `initErrorReporting()` at module scope; wraps the app in `ErrorBoundary` |
+| `foofoo/src/config.ts` | Data | `SENTRY_DSN` (hand-edited, `""` = off) |
+| `foofoo/app.json` | Config | `@sentry/react-native` plugin (auto-added by `expo install`) |

@@ -15,13 +15,28 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { View, Text } from 'react-native';
 import { Fraunces_600SemiBold, Fraunces_700Bold } from '@expo-google-fonts/fraunces';
 import { Mukta_400Regular, Mukta_500Medium, Mukta_600SemiBold } from '@expo-google-fonts/mukta';
 
 import { ThemeProvider, useTheme } from '@/theme';
+import { initErrorReporting, ErrorBoundary } from '@/lib/errorReporting';
 
 // Hold the native splash until fonts are loaded.
 SplashScreen.preventAutoHideAsync().catch(() => {});
+// Crash reporting: no-op until SENTRY_DSN is set (src/config.ts). Init before anything renders
+// so it can catch errors from the very first frame, including inside ThemeProvider itself —
+// hence the boundary below wraps ThemeProvider, not the reverse.
+initErrorReporting();
+
+// Plain fallback (no theme tokens — ThemeProvider may be what crashed).
+function CrashFallback() {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#fff' }}>
+      <Text style={{ fontSize: 16, textAlign: 'center' }}>Something went wrong. Please restart the app.</Text>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -45,9 +60,11 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider>
-      <RootNavigator />
-    </ThemeProvider>
+    <ErrorBoundary fallback={<CrashFallback />}>
+      <ThemeProvider>
+        <RootNavigator />
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }
 
