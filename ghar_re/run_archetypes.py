@@ -1,7 +1,16 @@
 from ghar_re import load_config, load_catalogue, recommend
+import os
+try:
+    from dotenv import load_dotenv; load_dotenv("ghar_settings.txt")
+except Exception: pass
+# DATA SOURCE: use the configured Supabase DSN + ./config when present; else fall back to the
+# original local seed (/tmp:5433) — same fallback validate.py uses.
+_DSN = os.environ.get("SUPABASE_DB_URL")
 
-cfg=load_config(); print("config frozen. versions:",dict(cfg["_stamp"]))
-dishes=load_catalogue(); print(f"catalogue loaded: {len(dishes)} dishes\n")
+cfg=load_config(os.environ.get("GHAR_CONFIG_DIR") or ("./config" if _DSN else None))
+print("config frozen. versions:",dict(cfg["_stamp"]))
+dishes=load_catalogue({"dsn": _DSN}) if _DSN else load_catalogue()
+print(f"catalogue loaded: {len(dishes)} dishes\n")
 
 ARCH=[
  ("Punjabi veg couple, Mumbai, dinner, awesome_taste",
@@ -33,8 +42,9 @@ ARCH=[
 
 # resolve allergen slug -> id for the allergic archetype
 import psycopg2
-c=psycopg2.connect(host="/tmp",port=5433,dbname="ghar_seed",user="postgres").cursor()
-c.execute("select slug,id from allergen"); AL=dict(c.fetchall())
+c=(psycopg2.connect(_DSN) if _DSN else
+   psycopg2.connect(host="/tmp",port=5433,dbname="ghar_seed",user="postgres")).cursor()
+c.execute("select slug,id::text from allergen"); AL=dict(c.fetchall())
 
 for title,ans,ctx in ARCH:
     if "allergens" in ans: ans["allergens"]=[AL[a] for a in ans["allergens"] if a in AL]
