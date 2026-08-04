@@ -1,0 +1,9 @@
+# EAS Build packages the whole git repo by default (no monorepo tooling here to
+# scope it down). This repo also holds proprietary engine source, frozen specs,
+# RFCs, and config weights that have no reason to leave the machine for a
+# third-party build service — only foofoo/ (the Expo app) needs to ship.
+/*
+!/foofoo
+
+foofoo/node_modules
+foofoo/.expo
