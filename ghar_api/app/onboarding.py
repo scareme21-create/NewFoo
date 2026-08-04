@@ -12,6 +12,7 @@ Returns (ans, extras):
   extras -> {diet_choice, jain_exclusions, age_band_eldest, age_band_youngest, notes}
             (storage-only fields for migration-100 columns + human-readable flags)
 """
+from ghar_re.city_tier import resolve_city_tier
 # --- diet: accept 5 UI values (+ common spellings) -> canonical 5-value token ---
 _DIET_TOKENS = {
     "veg": "veg", "vegetarian": "veg",
@@ -63,7 +64,7 @@ def _band_of(age):
     return "senior"
 
 
-def normalize_onboarding(payload: dict):
+def normalize_onboarding(payload: dict, cfg):
     a = dict(payload)                 # never mutate caller's dict
     extras = {"diet_choice": None, "jain_exclusions": None,
               "age_band_eldest": None, "age_band_youngest": None, "notes": []}
@@ -121,12 +122,17 @@ def normalize_onboarding(payload: dict):
         loc = a.get("location") or {}
         if loc.get("state"):
             a["current_state"] = loc["state"]
-            if loc.get("city"):      a["current_city"] = loc["city"]
-            if loc.get("city_tier"): a["city_tier"] = loc["city_tier"]
+            if loc.get("city"): a["current_city"] = loc["city"]
         else:
             a["current_state"] = a.get("home_state")
             note("location skipped -> current_state fell back to home_state")
     a.pop("location", None)
+
+    # ---- item 25: current_city/current_state -> city_tier, via config/city_tiers_v1.csv
+    #      (D-016). Old-shape payloads that already carry a city_tier are left untouched --
+    #      preserves the identity-transform/regression contract (module docstring, §6). ----
+    if not a.get("city_tier"):
+        a["city_tier"] = resolve_city_tier(a.get("current_city"), a.get("current_state"), cfg)
 
     # GAP 6 (allergens) is handled by existing slug->id resolution in main.py; no change.
     return a, extras

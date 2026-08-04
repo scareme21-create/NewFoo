@@ -36,7 +36,7 @@ export function toProfilePayload(a: OnboardingAnswers): Record<string, unknown> 
   // --- Screen 2: location ---
   if (a.homeState) p.home_state = a.homeState;
   if (a.location?.state) {
-    p.location = { state: a.location.state, city: a.location.city, city_tier: a.location.cityTier };
+    p.location = { state: a.location.state, city: a.location.city };
   } // else omit -> backend falls back to home_state (onboarding.py §GAP5)
 
   // --- Screen 3: diet + follow-ups ---

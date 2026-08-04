@@ -42,9 +42,9 @@ exclusion — founder ruling), `eatOutFrequency` → `eat_out_per_week`,
   location" uses `expo-location` (foreground permission → GPS fix →
   `reverseGeocodeAsync`) to fill current city + region; skippable/degrades on
   permission denial or lookup failure → backend falls back to home state
-  (RFC-ONBOARD-001 §3 GAP5). `city_tier` is intentionally left unset (no
-  city→tier classification list exists anywhere in the frozen spec/config yet);
-  backend defaults it to `tier2` (`ghar_re/profile.py`) until one is supplied.
+  (RFC-ONBOARD-001 §3 GAP5). Backend resolves `city_tier` server-side from the
+  submitted city/state against `config/city_tiers_v1.csv` (`ghar_re/city_tier.py`,
+  D-022) — city exact-match first, else the state's best tier, else `tier3`.
 - **3 — Diet** (`step-3.tsx`): 5-choice diet (2-column grid) + conditional
   follow-ups — Jain elements (collect-only), non-veg meat **preferences** + veg-only
   days, eggetarian veg-only days. Auto-scrolls to the follow-up on select.

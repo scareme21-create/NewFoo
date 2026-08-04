@@ -44,8 +44,9 @@ export type OnboardingAnswers = {
   // Screen 2 — "Where are you based?"
   homeState: string | null;
   // From "Share my location" (skippable). null = skipped -> backend falls back
-  // to homeState for tier/region (RFC-ONBOARD-001 §3 GAP 5).
-  location: { state?: string; city?: string; cityTier?: string } | null;
+  // to homeState for tier/region (RFC-ONBOARD-001 §3 GAP 5). city_tier is resolved
+  // server-side from state/city (item 25, ghar_re/city_tier.py) -- not collected here.
+  location: { state?: string; city?: string } | null;
 
   // Screen 3 — "What kind of meals do you enjoy?"
   diet: DietChoice | null;

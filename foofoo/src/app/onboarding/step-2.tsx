@@ -9,9 +9,8 @@
  *     device GPS fix to a city + region via expo-location. If skipped or it
  *     fails, the backend falls back to home state for tier/region
  *     (RFC-ONBOARD-001 §3 GAP5) — a soft signal that degrades, never blocks.
- *     `cityTier` is left unset here: no city->tier classification list exists
- *     yet anywhere in the frozen spec/config, so the backend's existing
- *     default (`tier2`, ghar_re/profile.py) applies until one is supplied.
+ *     `city_tier` is resolved server-side from state/city against
+ *     config/city_tiers_v1.csv (item 25, ghar_re/city_tier.py) — not collected here.
  */
 import { useMemo, useState } from 'react';
 import {
@@ -62,7 +61,7 @@ export default function OnboardingStep2() {
         setLocMessage("Couldn't determine your city — using your home state instead.");
         return;
       }
-      setAnswers({ location: { state, city, cityTier: undefined } });
+      setAnswers({ location: { state, city } });
       setLocStatus('done');
       setLocMessage(city ? `Location shared — ${city}` : 'Location shared');
     } catch {

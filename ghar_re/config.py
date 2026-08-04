@@ -1,10 +1,34 @@
 """Config loader: load -> validate -> FREEZE in memory (immutable at runtime)."""
-import os, yaml
+import csv, os, yaml
 from types import MappingProxyType
 
 CONFIG_DIR = os.environ.get("GHAR_CONFIG_DIR", "/mnt/project")
 _FILES = ["base_weights","q15_weights","pairing_rules","filters",
           "weather_rules","distance_weights","derivation_params","knowledge_base","calibration"]
+_CITY_TIERS_FILE = "city_tiers_v1.csv"
+_TIER_OF_INT = {"1": "tier1", "2": "tier2", "3": "tier3"}
+
+def _norm_place(s):
+    return " ".join(str(s).strip().lower().split())
+
+def _load_city_tiers(d):
+    """config/city_tiers_v1.csv (city_name,state,tier) -> {by_city, by_state} (item 25).
+    by_state uses the best tier present in that state (any tier1 city -> tier1; else
+    tier2 if any; founder decision 2026-08-01) since the CSV has no state-level column."""
+    by_city, state_tiers = {}, {}
+    with open(os.path.join(d, _CITY_TIERS_FILE), newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert rows, f"{_CITY_TIERS_FILE} is empty"
+    for row in rows:
+        tier = _TIER_OF_INT.get(row["tier"].strip())
+        assert tier, f"{_CITY_TIERS_FILE}: bad tier value {row['tier']!r} for {row['city_name']}"
+        city_key = _norm_place(row["city_name"])
+        assert city_key not in by_city, f"{_CITY_TIERS_FILE}: duplicate city {row['city_name']!r}"
+        by_city[city_key] = tier
+        state_tiers.setdefault(_norm_place(row["state"]), set()).add(tier)
+    by_state = {s: next(t for t in ("tier1", "tier2", "tier3") if t in tiers)
+                for s, tiers in state_tiers.items()}
+    return {"by_city": by_city, "by_state": by_state}
 
 def _deep_freeze(o):
     if isinstance(o, dict):  return MappingProxyType({k:_deep_freeze(v) for k,v in o.items()})
@@ -41,8 +65,10 @@ def _validate(cfg):
             for _ov in _cell.get("overrides",{}).values():
                 _tags |= set(_ov.get("usage_tags",[]))
             assert _tags <= _CANON_TAGS, f"KB region_slot_prior[{_slot}][{_zone}] has non-canonical usage_tags {_tags-_CANON_TAGS}"
+    assert cfg["city_tiers"]["by_city"], "city_tiers has no cities loaded"
     # config-version stamp (audit)
     cfg["_stamp"] = {f: cfg[f].get("config_version") for f in _FILES}
+    cfg["_stamp"]["city_tiers_v1"] = f"{len(cfg['city_tiers']['by_city'])} cities"
     return cfg
 
 def load_config(config_dir=None):
@@ -50,5 +76,6 @@ def load_config(config_dir=None):
     cfg = {}
     for f in _FILES:
         cfg[f] = yaml.safe_load(open(os.path.join(d, f+".yaml")))
+    cfg["city_tiers"] = _load_city_tiers(d)
     cfg = _validate(cfg)
     return _deep_freeze(cfg)   # frozen: any write raises

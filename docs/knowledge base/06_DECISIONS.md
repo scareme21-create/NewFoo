@@ -574,3 +574,46 @@ RFC — the frozen spec requires skippable, so this is the RFC correcting that, 
 Filed as `RFC-CALIB-001` in the register. Follow-ups (calibration spec's own register, unchanged by
 this RFC): `CALIB-F1` (post-tap probe), `CALIB-F2` (preview/debug modes), `CALIB-F3` (v2 `S_pref`
 consumer of this banked data).
+
+## D-022 — item 25: Q4/Q3 → `city_tier` resolver built (closes D-016's deferred step)
+
+**Date:** 2026-08-02 · **Area:** new `ghar_re/city_tier.py`; `ghar_re/config.py` (loads
+`config/city_tiers_v1.csv`); `ghar_api/app/onboarding.py` (GAP 5), `ghar_api/app/main.py`;
+`foofoo/src/onboarding/{OnboardingContext.tsx,toProfile.ts}`, `foofoo/src/app/onboarding/step-2.tsx`
+· **Status:** applied (`validate.py` 90→100/100)
+
+D-016 supplied `config/city_tiers_v1.csv` (10 tier1 metros + 77 tier2 cities) but explicitly left
+the resolver unbuilt. Until now, every household resolved to the D-015 default (`tier2`) regardless
+of GPS-captured city. Built the resolver: `resolve_city_tier(city, state, cfg)` tries an exact
+(case/whitespace-normalized) city match first, then falls back to the current/home state's best
+tier present in the CSV, then `tier3` if neither city nor state is in the list. `ghar_re/config.py`
+loads the CSV alongside the YAMLs (`load->validate->freeze`, same pattern, new `cfg["city_tiers"]`
+key with `by_city`/`by_state` maps); `onboarding.py`'s GAP 5 block now calls the resolver instead of
+passing through a (never-populated) client-sent `city_tier` — old-shape payloads that already carry
+`city_tier` are left untouched, preserving the identity-transform/regression contract.
+
+**Three business rules the frozen spec/CSV didn't specify — founder decisions (2026-08-01), not
+invented:**
+1. **City matching** — exact match only (case/whitespace-normalized); no alias table (e.g.
+   "Delhi-NCR"→"Delhi"). Reusing the existing 8-metro `local_palette` alias list (D4) was considered
+   and rejected — D-016 already flagged that mapping as independent of this CSV, and inventing a new
+   one here would itself be an unrecorded business rule.
+2. **Unmapped city** (not among the 87) → `tier3`, not the old `tier2` default. Treats absence from
+   the curated tier1/tier2 list as implicitly smaller-market, and finally gives the `tier3: 0.3`
+   weight in `derivation_params.yaml` a live consumer (previously dead code).
+3. **State-only fallback** (Q4 skipped → Q3 home-state, RFC-ONBOARD-001 GAP 5) — the CSV has no
+   state-level tier column, so the state resolves to the **best tier present among its own cities**
+   (any tier1 city in that state ⇒ tier1; else tier2 if any; else tier3). E.g. Maharashtra (has
+   Mumbai/Pune) → tier1; Punjab/Uttar Pradesh (tier2 cities only) → tier2.
+
+**Frontend cleanup (same change):** removed the dead `cityTier` field from `OnboardingContext`'s
+`location` type and `toProfile.ts`'s payload mapping — it was always `undefined` (D-015: no
+classification list existed client-side) and is now resolved server-side from `state`/`city` alone,
+so carrying an always-empty field forward would be dead code. Updated the now-stale
+step-2.tsx/OnboardingContext.tsx comments that said "no classification list exists yet."
+
+**Explicitly out of scope, tracked separately:** making Q3 (home state) a hard-mandatory field is a
+distinct onboarding-flow change (it already gates `Continue` in the UI; the founder wants the
+*backend* contract hardened too) — founder chose to track this separately rather than bundle it
+here. No RFC filed (matches D-016's reasoning: the spec's `Q4.city_tier` hook already existed; this
+only builds the resolution algorithm for values that were already supplied).
