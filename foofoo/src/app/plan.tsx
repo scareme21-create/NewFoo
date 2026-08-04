@@ -5,11 +5,16 @@
  * LAYOUT:
  *   1. Top bar: search + profile.
  *   2. Controls (single line): Day/Week toggle · "Cal" toggle · filter icon. The filter
- *      icon reveals a Cuisine MULTI-SELECT dropdown (hidden by default), fetched live from
- *      GET /v1/cuisines (RFC-CUISINE-002). Selecting a cuisine re-fetches the day live from
- *      /v1/recommend's cuisine_groups field (RFC-CUISINE-001, m_cuisine_pref) — it's a soft
- *      PREFERENCE, never an exclusion, so no cuisine is ever hidden, just re-ranked. Meal + Diet
- *      filters were removed (Meal not needed; Diet gets a different approach later).
+ *      icon reveals two dropdowns (hidden by default):
+ *        - Cuisine (MULTI-select), fetched live from GET /v1/cuisines (RFC-CUISINE-002).
+ *          Sent as /v1/recommend's cuisine_groups (RFC-CUISINE-001, m_cuisine_pref) — a soft
+ *          PREFERENCE, never an exclusion, so no cuisine is ever hidden, just re-ranked.
+ *        - Meal Type (SINGLE-select: Veg only / Egg / Non-veg only), product name for
+ *          session_diet_scope (RFC-DIETFILTER-001). Sent as /v1/recommend's session_diet_scope
+ *          — a HARD exclude, tighten-only within the user's onboarding diet ceiling (never
+ *          persisted, never widens it). Hidden entirely for veg users (no real narrowing
+ *          possible). Named "Meal Type", not "Diet", to avoid implying the profile changed.
+ *      Meal (Breakfast/Lunch/Dinner) filter was removed — not needed, all three always show.
  *   3. Three meal cards (Breakfast/Lunch/Dinner). Each: image with time/cal(if on)/complexity
  *      BELOW it · name · description · hashtags + "more options" on one row · like. The
  *      down-arrow reveals swipeable square cards; tapping one REPLACES the main dish and
@@ -35,7 +40,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/theme';
 import { supabase } from '@/lib/supabase';
-import { getRecommendation, sendFeedback, sendAnalytics, getCuisines, type Plate } from '@/lib/gharApi';
+import {
+  getRecommendation, sendFeedback, sendAnalytics, getCuisines,
+  type Plate, type SessionDietScope,
+} from '@/lib/gharApi';
 import { dishImageUrl } from '@/lib/images';
 
 export type Dish = {
@@ -55,7 +63,18 @@ export type Dish = {
 };
 type SlotKey = 'Breakfast' | 'Lunch' | 'Dinner';
 type SlotPlan = { slot: SlotKey; main: Dish; options: Dish[] };
-type FilterKey = 'Cuisine';
+type FilterKey = 'Cuisine' | 'MealType';
+
+// RFC-DIETFILTER-001 Decision 4 (allowed-scopes table), mirrored client-side only to decide
+// which options to SHOW — the server is the source of truth and re-validates independently.
+const MEAL_TYPE_OPTIONS_BY_DIET: Record<string, { slug: SessionDietScope; label: string }[]> = {
+  eggetarian: [{ slug: 'VEG', label: 'Veg only' }, { slug: 'EGG', label: 'Egg' }],
+  egg:        [{ slug: 'VEG', label: 'Veg only' }, { slug: 'EGG', label: 'Egg' }],
+  non_veg: [
+    { slug: 'VEG', label: 'Veg only' }, { slug: 'EGG', label: 'Egg' }, { slug: 'NON_VEG', label: 'Non-veg only' },
+  ],
+  // veg intentionally omitted — ALL == VEG for a veg user, so the filter has nothing to narrow.
+};
 
 const DESC = 'A popular and iconic dish — placeholder copy until real dish descriptions are wired.';
 const mk = (id: string, name: string, tags: string, time: string, cal: number, complexity: string): Dish =>
@@ -103,6 +122,9 @@ const DAY: SlotPlan[] = [
 
 const TABS = ['Home', 'Plan', 'Pantry', 'Social', 'More'];
 const SLOT_KEYS: SlotKey[] = ['Breakfast', 'Lunch', 'Dinner'];
+// Display name only — "Meal Type" in product language, never "Diet" (RFC-DIETFILTER-001
+// Decision 1: avoids implying the user's onboarding profile changed).
+const FILTER_LABEL: Record<FilterKey, string> = { Cuisine: 'Cuisine', MealType: 'Meal Type' };
 
 /** Map an engine Plate → the Plan's Dish. time/calories/complexity/hashtags aren't in the
  *  Plate model yet, so they degrade to empty until the backend surfaces dish metadata. */
@@ -141,9 +163,9 @@ export default function PlanPage() {
   const [showCal, setShowCal] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [openFilter, setOpenFilter] = useState<FilterKey | null>(null);
-  // Selected cuisine slugs — sent live to /v1/recommend as a soft PREFERENCE (never an
-  // exclusion); changing the selection re-fetches the day (see the load effect below).
-  const [filters, setFilters] = useState<Record<FilterKey, string[]>>({ Cuisine: [] });
+  // Selected cuisine slugs (soft PREFERENCE) + at most one Meal Type scope (HARD exclude,
+  // RFC-DIETFILTER-001) — both sent live to /v1/recommend; changing either re-fetches the day.
+  const [filters, setFilters] = useState<Record<FilterKey, string[]>>({ Cuisine: [], MealType: [] });
 
   // Per-slot main + its ordered options, as state so a swap preserves option positions.
   const [plan, setPlan] = useState<Record<SlotKey, { main: Dish; options: Dish[] }>>({
@@ -162,7 +184,18 @@ export default function PlanPage() {
   // Live cuisine_group master (RFC-CUISINE-002) — empty until fetched; an empty/errored
   // response just leaves the filter with nothing to show, it never crashes the Plan page.
   const [cuisineGroups, setCuisineGroups] = useState<{ slug: string; label: string }[]>([]);
-  const FILTER_OPTIONS: Record<FilterKey, { slug: string; label: string }[]> = { Cuisine: cuisineGroups };
+  // The signed-in user's onboarding diet (from theta, captured off the first live /v1/recommend
+  // response) — gates which Meal Type options show. Null until a live response lands, in which
+  // case the filter stays hidden rather than guessing (RFC-DIETFILTER-001 Decision 5).
+  const [userDiet, setUserDiet] = useState<string | null>(null);
+  const mealTypeOptions = userDiet ? (MEAL_TYPE_OPTIONS_BY_DIET[userDiet] ?? []) : [];
+  const FILTER_OPTIONS: Record<FilterKey, { slug: string; label: string }[]> = {
+    Cuisine: cuisineGroups,
+    MealType: mealTypeOptions,
+  };
+  const FILTER_KEYS = (Object.keys(FILTER_OPTIONS) as FilterKey[]).filter(
+    (k) => k !== 'MealType' || mealTypeOptions.length > 0,
+  );
 
   // Load the day from the engine: one /v1/recommend per slot, re-fetched whenever the cuisine
   // filter selection changes (RFC-CUISINE-001 — a soft preference, sent live). If any slot fails
@@ -174,9 +207,11 @@ export default function PlanPage() {
       const sessionUid = data.session?.user?.id ?? null;
       if (!cancelled) setUid(sessionUid);
       const date = new Date().toISOString().slice(0, 10);
+      const mealTypeScope: SessionDietScope = (filters.MealType[0] as SessionDietScope) ?? 'ALL';
       const results = await Promise.all(
         SLOT_KEYS.map((s) => getRecommendation(
-          sessionUid, { slot: s.toLowerCase(), date, modes: [] }, 7, null, 'recommend', filters.Cuisine,
+          sessionUid, { slot: s.toLowerCase(), date, modes: [] }, 7, null, 'recommend',
+          filters.Cuisine, mealTypeScope,
         )),
       );
       if (cancelled) return;
@@ -191,9 +226,12 @@ export default function PlanPage() {
         }
       });
       if (allOk) { setPlan(next); setUsingSample(false); } else { setUsingSample(true); }
+      // Diet is stable per user regardless of slot — pick it up off the first live theta.
+      const firstLive = results.find((r) => r.ok);
+      if (firstLive?.ok) setUserDiet(firstLive.data.theta.diet);
     })();
     return () => { cancelled = true; };
-  }, [filters.Cuisine]);
+  }, [filters.Cuisine, filters.MealType]);
 
   // Live cuisine filter options (RFC-CUISINE-002). Non-essential to generating a plan, so a
   // failed/empty fetch just leaves the filter empty rather than blocking the page.
@@ -210,6 +248,11 @@ export default function PlanPage() {
   function toggleFilterOption(key: FilterKey, opt: string) {
     setFilters((cur) => {
       const has = cur[key].includes(opt);
+      if (key === 'MealType') {
+        // Single-select radio: tapping the active option clears it back to ALL (no scope);
+        // tapping another replaces it — never more than one scope at a time.
+        return { ...cur, MealType: has ? [] : [opt] };
+      }
       return { ...cur, [key]: has ? cur[key].filter((x) => x !== opt) : [...cur[key], opt] };
     });
   }
@@ -293,11 +336,12 @@ export default function PlanPage() {
           </Pressable>
         </View>
 
-        {/* Filters — hidden until the filter icon is tapped; each a multi-select dropdown */}
+        {/* Filters — hidden until the filter icon is tapped. Cuisine is multi-select (soft
+            preference); Meal Type is single-select (hard exclude, RFC-DIETFILTER-001). */}
         {filtersOpen && (
           <View style={styles.filterArea}>
             <View style={styles.filterPills}>
-              {(Object.keys(FILTER_OPTIONS) as FilterKey[]).map((key) => {
+              {FILTER_KEYS.map((key) => {
                 const count = filters[key].length;
                 const active = openFilter === key || count > 0;
                 return (
@@ -306,7 +350,7 @@ export default function PlanPage() {
                     onPress={() => setOpenFilter((cur) => (cur === key ? null : key))}
                     style={[styles.filterPill, { backgroundColor: active ? t.colors.surfaceMuted : t.colors.surface, borderColor: openFilter === key ? t.colors.primary : t.colors.border }]}>
                     <Text style={[styles.filterPillText, { color: t.colors.text, fontFamily: t.fonts.bodyMedium }]}>
-                      {key}{count ? ` (${count})` : ''}  ▾
+                      {FILTER_LABEL[key]}{count ? ` (${count})` : ''}  ▾
                     </Text>
                   </Pressable>
                 );
@@ -318,11 +362,13 @@ export default function PlanPage() {
                 nestedScrollEnabled
                 showsVerticalScrollIndicator={false}>
                 <Text style={[styles.dropdownHint, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
-                  Lean toward these — nothing is excluded.
+                  {openFilter === 'MealType'
+                    ? 'Narrow today’s meals to just this — tap again to clear.'
+                    : 'Lean toward these — nothing is excluded.'}
                 </Text>
                 {FILTER_OPTIONS[openFilter].length === 0 && (
                   <Text style={[styles.dropdownText, { color: t.colors.textSecondary, fontFamily: t.fonts.body, padding: 14 }]}>
-                    Cuisines unavailable
+                    {openFilter === 'MealType' ? 'No options available' : 'Cuisines unavailable'}
                   </Text>
                 )}
                 {FILTER_OPTIONS[openFilter].map((opt) => {

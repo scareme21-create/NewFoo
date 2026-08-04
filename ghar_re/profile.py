@@ -3,6 +3,7 @@ v1: all confidence pinned 1.0; D7 latent inactive."""
 import math
 from dataclasses import dataclass, field
 from . import reference as R
+from .filters import session_diet_scope_allowed
 
 # RFC-CADENCE-001 §3.1: label -> scalar c in [0,1] (higher = eats non-veg more often).
 _CADENCE_SCALAR = {"rare_weekend":0.0, "weekend_frequent":0.5, "frequent_daily":1.0}
@@ -39,6 +40,7 @@ class Theta:
     slot:str; season:str; weather:str; active_modes:tuple; calorie_target:float
     objective:str; is_weekend:bool
     selected_cuisine_groups:frozenset = field(default_factory=frozenset)  # RFC-CUISINE-001: request-scoped, never persisted
+    session_diet_scope:str = "ALL"   # RFC-DIETFILTER-001: request-scoped meal-type narrowing, never persisted
     meta:dict = field(default_factory=dict)
 
 def derive_theta(ans, ctx, cfg):
@@ -121,6 +123,13 @@ def derive_theta(ans, ctx, cfg):
     if diet_in == "jain":  diet_in, is_jain  = "veg", True
     if diet_in == "vegan": diet_in, is_vegan = "veg", True
 
+    # ---- RFC-DIETFILTER-001: session meal-type filter — tighten-only, validated against the
+    #      diet ceiling here (not trusted from the client). An out-of-range request falls back
+    #      to ALL for this pull and is flagged in meta for the caller to log, never a hard error.
+    requested_scope = (ctx.get("session_diet_scope") or "ALL").upper()
+    scope_rejected = not session_diet_scope_allowed(diet_in, requested_scope)
+    session_diet_scope = "ALL" if scope_rejected else requested_scope
+
     # ---- RFC-DERIV-001: D4 blend_slot (spec line 140) — m_palette reads the SLOT-adjusted
     #      blend, not the base one; D3 above already used the base `blend` as spec requires.
     so = d4["slot_offsets"]; slot = ctx["slot"]
@@ -144,8 +153,10 @@ def derive_theta(ans, ctx, cfg):
         calorie_target=ctx.get("calorie_target"), objective=ans.get("objective","awesome_taste"),
         is_weekend=is_weekend,
         selected_cuisine_groups=frozenset(ctx.get("cuisine_groups") or []),
+        session_diet_scope=session_diet_scope,
         meta={"income_s":round(s_income,3),"age_band":ab,"is_migrant":is_migrant,"time_pressure":round(time_pressure,3),
-              "blend_base":round(blend,4),"cadence_home":cadence_label_home,"cadence_local":cadence_label_local})
+              "blend_base":round(blend,4),"cadence_home":cadence_label_home,"cadence_local":cadence_label_local,
+              "session_diet_scope_rejected":scope_rejected,"session_diet_scope_requested":requested_scope})
 
 def _band_for(age):
     if age<2: return "weaning"

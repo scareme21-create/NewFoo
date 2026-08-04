@@ -654,6 +654,149 @@ except TypeError:
 check("CALIB: calibration config is frozen at load -- mutating theta_calib_sep in memory raises TypeError",
       _calib_frozen_ok)
 
+# 71-80. Item 25: Q4/Q3 -> city_tier resolution (ghar_re/city_tier.py, config/city_tiers_v1.csv).
+from ghar_re.city_tier import resolve_city_tier
+from ghar_api.app.onboarding import normalize_onboarding
+
+# 71. Known tier1 city resolves directly.
+check("CITY_TIER: Mumbai (tier1 city) resolves to tier1", resolve_city_tier("Mumbai", "Maharashtra", cfg)=="tier1")
+
+# 72. Known tier2 city resolves directly.
+check("CITY_TIER: Agra (tier2 city) resolves to tier2", resolve_city_tier("Agra", "Uttar Pradesh", cfg)=="tier2")
+
+# 73. Matching is case/whitespace-normalized, not a literal string match.
+check("CITY_TIER: case/whitespace-insensitive match ('  MUMBAI ')", resolve_city_tier("  MUMBAI ", None, cfg)=="tier1")
+
+# 74. Unmapped city, but its state has a tier1 city -> falls back to the state's best tier.
+check("CITY_TIER: unmapped city falls back to its state's best tier (Nowhereville, Maharashtra -> tier1)",
+      resolve_city_tier("Nowhereville", "Maharashtra", cfg)=="tier1")
+
+# 75. State-only (no city given) uses the state's best-tier-present rule.
+check("CITY_TIER: state-only, state with a tier1 city -> tier1 (Maharashtra)",
+      resolve_city_tier(None, "Maharashtra", cfg)=="tier1")
+check("CITY_TIER: state-only, state with only tier2 cities -> tier2 (Uttar Pradesh)",
+      resolve_city_tier(None, "Uttar Pradesh", cfg)=="tier2")
+
+# 76. City match takes priority over the state's best tier, even when they disagree
+#     (Agra is tier2; its state UP has no tier1 city anyway, so use a state that DOES).
+check("CITY_TIER: city match wins over state fallback (Nashik=tier2 in Maharashtra=tier1-best)",
+      resolve_city_tier("Nashik", "Maharashtra", cfg)=="tier2")
+
+# 77. City and state both unmapped (or absent) -> tier3, never a crash or invented tier.
+check("CITY_TIER: unmapped city + unmapped state -> tier3", resolve_city_tier("Nowhereville", "Ladakh", cfg)=="tier3")
+check("CITY_TIER: no city, no state -> tier3", resolve_city_tier(None, None, cfg)=="tier3")
+
+# 78. Full GAP5 integration: new-shape payload with a shared location -> ans['city_tier'] resolved.
+_ans78, _ = normalize_onboarding(dict(home_state="Punjab", location={"state": "Maharashtra", "city": "Mumbai"}), cfg)
+check("CITY_TIER: normalize_onboarding resolves city_tier from a shared location (Mumbai -> tier1)",
+      _ans78["current_city"]=="Mumbai" and _ans78["city_tier"]=="tier1")
+
+# 79. GAP5 fallback: location skipped -> current_state falls back to home_state, city_tier follows.
+_ans79, _ = normalize_onboarding(dict(home_state="Maharashtra"), cfg)
+check("CITY_TIER: location skipped -> city_tier resolved from home_state fallback (Maharashtra -> tier1)",
+      _ans79["current_state"]=="Maharashtra" and _ans79["city_tier"]=="tier1")
+
+# 80. Identity-transform preserved: an old-shape payload that already carries city_tier is untouched.
+_ans80, _ = normalize_onboarding(dict(home_state="Punjab", current_state="Maharashtra", city_tier="tier1"), cfg)
+check("CITY_TIER: old-shape payload's explicit city_tier is left untouched (identity-transform, §6)",
+      _ans80["city_tier"]=="tier1")
+
+# 81. Config is frozen at load -- mutating city_tiers in memory raises TypeError, same guarantee
+#     as every other config file.
+try:
+    cfg["city_tiers"]["by_city"]["mumbai"] = "tier3"
+    _city_tiers_frozen_ok=False
+except TypeError:
+    _city_tiers_frozen_ok=True
+check("CITY_TIER: city_tiers config is frozen at load -- mutating by_city in memory raises TypeError",
+      _city_tiers_frozen_ok)
+
+# 82-92. RFC-DIETFILTER-001: Session Meal-Type Filter (session_diet_scope) -- hard exclude,
+# tighten-only within the onboarding diet ceiling. Never persisted; request-scoped only.
+_ans_nv=dict(home_state="Delhi",current_state="Delhi",diet="non_veg",household_type="couple",
+    earners=2,household_size=2,ages=[32,30],who_cooks="self",eat_out_per_week=2)
+_ans_egg=dict(home_state="Kerala",current_state="Kerala",diet="eggetarian",household_type="couple",
+    earners=2,household_size=2,ages=[30,28],who_cooks="self",eat_out_per_week=1)
+_ans_veg=dict(home_state="Gujarat",current_state="Gujarat",diet="veg",household_type="couple",
+    earners=2,household_size=2,ages=[30,28],who_cooks="self",eat_out_per_week=1)
+_dinctx=dict(slot="dinner",month=7)
+
+# 82. Allowed-scopes table matches the frozen Decision 4 table exactly (all 3 diet types x 4 values).
+_expected_scopes={
+    "veg":        {"ALL":True, "VEG":True, "EGG":False,"NON_VEG":False},
+    "eggetarian": {"ALL":True, "VEG":True, "EGG":True, "NON_VEG":False},
+    "non_veg":    {"ALL":True, "VEG":True, "EGG":True, "NON_VEG":True},
+}
+_scopes_ok=all(_filt.session_diet_scope_allowed(diet,scope)==allowed
+               for diet,scopes in _expected_scopes.items() for scope,allowed in scopes.items())
+check("DIETFILTER: allowed-scopes table matches Decision 4 exactly (3 diets x 4 scopes)", _scopes_ok)
+
+# 83. ALL is a no-op: byte-identical plates whether ctx omits session_diet_scope or sets it
+#     explicitly to "ALL", across all 3 diet ceilings.
+_all_noop_ok=True
+for _base in (_ans_nv,_ans_egg,_ans_veg):
+    _sig_omit=_sig_of(run(dict(_base),dict(_dinctx))[1])
+    _sig_all=_sig_of(run(dict(_base),dict(_dinctx,session_diet_scope="ALL"))[1])
+    if _sig_omit!=_sig_all: _all_noop_ok=False
+check("DIETFILTER: session_diet_scope='ALL' is byte-identical to omitting it (all 3 diet ceilings)", _all_noop_ok)
+
+# 84. non_veg + VEG scope -> zero non-veg or egg heroes across the 7 plates (stricter than the
+#     ceiling alone, which would allow all three).
+_,_pl_nv_veg,_=run(_ans_nv,dict(_dinctx,session_diet_scope="VEG"))
+_bad84=[n for n in hero_dishes(_pl_nv_veg) if dish_by_name(n) and dish_by_name(n).diet!="veg"]
+check(f"DIETFILTER: non_veg household + scope=VEG -> every hero is veg (violations={_bad84})",
+      len(_pl_nv_veg)==7 and len(_bad84)==0)
+
+# 85. non_veg + EGG scope -> every hero is STRICTLY dish.diet=='egg' (not veg-or-egg -- EGG
+#     narrows to egg dishes only, excluding both veg and non_veg).
+_,_pl_nv_egg,_=run(_ans_nv,dict(_dinctx,session_diet_scope="EGG"))
+_bad85=[n for n in hero_dishes(_pl_nv_egg) if dish_by_name(n) and dish_by_name(n).diet!="egg"]
+check(f"DIETFILTER: non_veg household + scope=EGG -> every hero is diet=='egg' (violations={_bad85})",
+      len(_pl_nv_egg)==7 and len(_bad85)==0)
+
+# 86. non_veg + NON_VEG scope -> every hero is diet=='non_veg' (excludes veg/egg entirely --
+#     stricter than the plain non_veg ceiling which allows all three).
+_,_pl_nv_nv,_=run(_ans_nv,dict(_dinctx,session_diet_scope="NON_VEG"))
+_bad86=[n for n in hero_dishes(_pl_nv_nv) if dish_by_name(n) and dish_by_name(n).diet!="non_veg"]
+check(f"DIETFILTER: non_veg household + scope=NON_VEG -> every hero is diet=='non_veg' (violations={_bad86})",
+      len(_pl_nv_nv)==7 and len(_bad86)==0)
+
+# 87. veg household requesting NON_VEG (outside its ceiling) -> silently defaults to ALL for
+#     this pull (behaves exactly like the veg ceiling, never a crash/400), and the rejection is
+#     flagged for the caller to log (Decision: silent-default + log, founder-confirmed).
+_th_veg_rej=_pf.derive_theta(_ans_veg,dict(_dinctx,session_diet_scope="NON_VEG"),cfg)
+_,_pl_veg_rej,_stats_veg_rej=run(_ans_veg,dict(_dinctx,session_diet_scope="NON_VEG"))
+_nv_in_result=[n for n in hero_dishes(_pl_veg_rej) if dish_by_name(n) and dish_by_name(n).diet!="veg"]
+check("DIETFILTER: veg household + out-of-ceiling scope=NON_VEG -> rejected, defaults to ALL (theta)",
+      _th_veg_rej.session_diet_scope=="ALL" and _th_veg_rej.meta["session_diet_scope_rejected"]==True)
+check(f"DIETFILTER: veg household + rejected scope -> still veg-only output, never a crash (violations={_nv_in_result})",
+      len(_pl_veg_rej)==7 and len(_nv_in_result)==0)
+check("DIETFILTER: rejected scope surfaces a warning for the caller to log (never a silent swallow)",
+      any("session_diet_scope" in w for w in _stats_veg_rej["warnings"]))
+
+# 88. eggetarian household requesting NON_VEG (outside its ceiling) -> same fail-closed default.
+_th_egg_rej=_pf.derive_theta(_ans_egg,dict(_dinctx,session_diet_scope="NON_VEG"),cfg)
+check("DIETFILTER: eggetarian household + out-of-ceiling scope=NON_VEG -> rejected, defaults to ALL",
+      _th_egg_rej.session_diet_scope=="ALL" and _th_egg_rej.meta["session_diet_scope_rejected"]==True)
+
+# 89. Safety precedence unaffected: session_diet_scope=EGG combined with an active peanut
+#     allergy still excludes any peanut-carrying egg dish (both gates AND-ed; A3 never relaxed).
+_ans_nv_peanut=dict(_ans_nv,allergens=[AL["peanuts"]])
+_,_pl_nv_peanut_egg,_=run(_ans_nv_peanut,dict(_dinctx,session_diet_scope="EGG"))
+_peanut_leak=[n for n in hero_dishes(_pl_nv_peanut_egg)
+              if dish_by_name(n) and AL["peanuts"] in dish_by_name(n).allergens]
+check(f"DIETFILTER: scope=EGG + peanut allergy -- safety filter still applies (violations={_peanut_leak})",
+      len(_peanut_leak)==0)
+
+# 90. Determinism holds with an active scope (10 repeated runs -> byte-identical output).
+_sig_scope_first=_sig_of(run(_ans_nv,dict(_dinctx,session_diet_scope="VEG"))[1])
+_all_same_scope=all(_sig_of(run(_ans_nv,dict(_dinctx,session_diet_scope="VEG"))[1])==_sig_scope_first for _ in range(10))
+check("DIETFILTER: determinism holds with an active scope (10 repeated runs)", _all_same_scope)
+
+# 91. th.session_diet_scope reflects the VALIDATED value (not the raw request) once rejected.
+check("DIETFILTER: Theta.session_diet_scope is the validated value, not the raw rejected request",
+      _th_veg_rej.session_diet_scope=="ALL" and _th_veg_rej.meta["session_diet_scope_requested"]=="NON_VEG")
+
 print("\n","="*70)
 print(f"  RESULT: {PASS} PASS / {FAIL} FAIL")
 print("="*70)

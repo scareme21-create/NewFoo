@@ -617,3 +617,36 @@ distinct onboarding-flow change (it already gates `Continue` in the UI; the foun
 *backend* contract hardened too) — founder chose to track this separately rather than bundle it
 here. No RFC filed (matches D-016's reasoning: the spec's `Q4.city_tier` hook already existed; this
 only builds the resolution algorithm for values that were already supplied).
+
+---
+
+## D-023 — RFC-DIETFILTER-001: Plan-page "Session Meal-Type Filter" (`session_diet_scope`)
+
+**Date:** 2026-08-04 · **Area:** `ghar_re/filters.py`, `ghar_re/profile.py`, `ghar_re/engine.py`,
+`ghar_api/app/models.py`, `ghar_api/app/main.py`, `foofoo/src/lib/gharApi.ts`,
+`foofoo/src/app/plan.tsx` · **Status:** applied (`validate.py` 100→112/112)
+
+Item 11 (task list) asked for a Plan-page diet-style filter; the founder's actual requirement was
+narrower and more specific than a generic "diet filter": let a user pick "with egg / without egg /
+only non-veg" for a single pull, without touching their onboarding diet profile. Filed and applied
+as `RFC-DIETFILTER-001` — see `F-010` (PKB feature entry) for the full mechanism. Recorded here
+because of the business-rule decisions the RFC settled that a future reader would otherwise have to
+reverse-engineer from code:
+
+1. **Product name is "Meal Type", not "Diet Filter"** — avoids implying the user's dietary profile
+   changed. `theta.diet` (the onboarding ceiling) is never mutated by this feature; this is a
+   session-scoped, tighten-only narrowing, same class as `ctx.weather`/`ctx.active_modes`.
+2. **Hard exclude, not soft-prefer** — the opposite mechanism from the sibling Cuisine filter
+   (`F-005`/`D-019`). Cuisine never excludes; Meal Type does, because "without egg" only means what
+   it says if it actually removes egg dishes rather than just re-ranking them.
+3. **No new engine data** — reuses the existing `dish.diet` field (`veg`/`egg`/`non_veg`); the
+   founder's own first draft of this RFC had scoped in a new `has_egg`/`meat_types` derivation
+   layer, which was explicitly dropped as unnecessary once the existing field was confirmed
+   sufficient. `meat_exclusions` (no-beef/no-mutton within non_veg) was split into a separate future
+   RFC (Core Spine SP-F25) rather than block this one — it needs real ingredient-level meat-ontology
+   work `dish.diet` can't provide.
+4. **Founder-confirmed open items:** an out-of-range request (outside the caller's diet ceiling)
+   silently defaults to `ALL` for that pull and logs the anomaly — never a 400 — since the backend
+   controls the client's entire option set, so an out-of-range value is a client bug, not hostile
+   input. A scope that narrows a slot to zero eligible dishes follows the existing honest under-fill
+   behavior (Error Handling Spec §13), never a silent fallback to `ALL`.

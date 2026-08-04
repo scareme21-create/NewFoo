@@ -270,7 +270,7 @@ and let them swap the decision dish or like one, live from the engine.
 no frozen RE-spec section governs the screen itself (it's a client over
 `/v1/recommend`/`/v1/feedback`/`/v1/analytics` — the recommendation *logic* is
 governed by the Core Spine, referenced not restated). Cuisine filter specifics:
-`F-005`. **File.** `foofoo/src/app/plan.tsx`.
+`F-005`; Meal Type filter specifics: `F-010`. **File.** `foofoo/src/app/plan.tsx`.
 
 **Load.** On mount (and again whenever the cuisine filter selection changes,
 `F-005`): one `POST /v1/recommend` per slot (`getRecommendation`, inline
@@ -356,3 +356,85 @@ build integration — source maps, native crash hooks).
 upload configuration for EAS builds (needs `SENTRY_ORG`/`SENTRY_PROJECT`/
 `SENTRY_AUTH_TOKEN` as EAS build secrets once a project exists — out of scope
 until then), no user-context tagging (would need care not to send PII).
+
+---
+
+## F-010 — Plan page Meal Type filter ("Session Meal-Type Filter")
+
+**Part of** `F-008` (Plan page) — this entry covers only the meal-type filter;
+see `F-008` for the page's core recommend/swap/like flow, and `F-005` for the
+sibling Cuisine filter.
+
+**Purpose.** Let the household narrow a single pull to one meal type — e.g. a
+non_veg user who wants "only egg dishes for today's lunch" — WITHOUT changing
+their onboarding diet profile (`theta.diet` stays stable). Named "Meal Type" in
+product language, deliberately not "Diet Filter", so it never implies the
+profile changed. **Status.** Built end-to-end. **Spec.** `RFC-DIETFILTER-001`
+(also filed as Core Spine SP-F24).
+
+**Key difference from the Cuisine filter (`F-005`).** Cuisine is a soft
+PREFERENCE (never excludes). Meal Type is a HARD EXCLUDE — it is a
+session-scoped, tighten-only narrowing of the existing onboarding diet
+ceiling, the same class as `ctx.weather`/`ctx.active_modes`: request-scoped,
+never persisted to `user_profile`.
+
+**Allowed-scopes table (tighten-only, server-validated).** Values `ALL | VEG |
+EGG | NON_VEG`; what a household may request depends on their onboarding
+`theta.diet`:
+
+| theta.diet   | Allowed session_diet_scope        |
+|--------------|------------------------------------|
+| veg          | ALL, VEG (ALL==VEG — no real narrowing; filter hidden client-side) |
+| eggetarian   | ALL, VEG, EGG |
+| non_veg      | ALL, VEG, EGG, NON_VEG |
+
+A request outside this table is **rejected server-side** — silently defaults
+to `ALL` for that pull and surfaces a warning (`RecommendResponse.warnings`),
+never a 400 (a genuine out-of-range value most likely means a client bug, not
+hostile input — the pull should still succeed). If the narrowed scope has zero
+eligible dishes for a slot, the honest under-fill behavior applies (Error
+Handling Spec §13 — fewer than 7 plates, never a silent fallback to `ALL`).
+
+**Engine.** `ghar_re/filters.py::SESSION_DIET_SCOPES` +
+`session_diet_scope_allowed()` — the allowed-scopes table above, as code.
+`pass_filters` gates on a new `A1_session_scope` predicate immediately after
+the standing `A1_diet` check (both must pass; EGG means STRICTLY
+`dish.diet=='egg'`, not "veg-or-egg" — stricter than the eggetarian ceiling
+itself). `ghar_re/profile.py::derive_theta` validates the requested scope
+against the diet ceiling and sets `Theta.session_diet_scope` to the validated
+(possibly-defaulted) value — never the raw, unvalidated request. A rejection
+is flagged in `theta.meta` and surfaced by `ghar_re/engine.py::recommend()` as
+a warning, same mechanism as the existing fasting-mode graceful-degrade.
+
+**API.** `RecommendRequest.session_diet_scope` (`ghar_api/app/models.py`,
+default `ALL`, always sent by the client) flows into `ctx["session_diet_scope"]`
+and from there into `Theta`. `ThetaStamp.diet` was added so the client can
+gate the filter UI. A non-`ALL` applied scope is banked as a
+`signal_event(event_source='adhoc_filter', payload={session_diet_scope})` —
+same channel/shape as the Cuisine filter's `adhoc_filter` row, using the
+VALIDATED scope (`th.session_diet_scope`), not the raw request.
+
+**Frontend.** `foofoo/src/app/plan.tsx` — a single-select "Meal Type" dropdown
+next to Cuisine (tapping the active option clears it back to `ALL`; picking
+another replaces it — never more than one at a time). Options shown are
+gated client-side by the same allowed-scopes table, keyed off `userDiet`
+(captured from the first live `/v1/recommend` response's `theta.diet` — the
+filter stays hidden until a live response lands, rather than guessing).
+**Hidden entirely for veg users** (no real narrowing possible). The server
+independently re-validates every request regardless of what the client shows.
+`foofoo/src/lib/gharApi.ts::getRecommendation()` gained a `sessionDietScope`
+parameter (`SessionDietScope` type: `'ALL'|'VEG'|'EGG'|'NON_VEG'`).
+
+**Out of scope (separate future RFC, Core Spine SP-F25).** `meat_exclusions`
+(no-beef/no-mutton/no-pork within non_veg) — captured at onboarding but not
+read by any filter today; needs an ingredient-level meat ontology + aliases,
+not just this scope predicate.
+
+**Tests.** `ghar_re/validate.py` DIETFILTER block (checks 82-91): allowed-scopes
+table matches the frozen decision exactly, `ALL` is byte-identical to omitting
+the field (regression, all 3 diet ceilings), VEG/EGG/NON_VEG narrowing
+(non_veg household), fail-closed rejection + warning (veg/eggetarian household
+requesting outside their ceiling), safety precedence unaffected (an active
+peanut allergy still excludes under `scope=EGG`), determinism. Suite:
+112/112, zero regressions. Frontend: `tsc --noEmit` clean; existing jest suite
+unaffected (25/25).

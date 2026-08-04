@@ -80,7 +80,7 @@ def _theta_stamp(th):
     return ThetaStamp(blend=th.blend, income_band=th.income_band, income_conf=th.income_conf,
         time_route=th.time_route, effort_ceiling=th.effort_ceiling, adventurousness=th.adventurousness,
         rho_disc=th.rho_disc, spice_ceiling=th.spice_ceiling, season=th.season,
-        is_migrant=bool(th.meta.get("is_migrant")))
+        is_migrant=bool(th.meta.get("is_migrant")), diet=th.diet)
 
 def _resolve_allergens(ans):
     if ans.get("allergens"):
@@ -139,7 +139,7 @@ async def cuisines():
 @app.post("/v1/onboarding", response_model=OnboardingResponse)
 async def onboarding(req: OnboardingRequest, uid: str | None = Depends(current_user)):
     app_user_id = uid or req.user_id or str(uuid.uuid4())
-    ans, extras = normalize_onboarding(dict(req.profile))  # RFC-ONBOARD-001: 5-screen -> engine shape
+    ans, extras = normalize_onboarding(dict(req.profile), state.config)  # RFC-ONBOARD-001: 5-screen -> engine shape
     ans = _resolve_allergens(ans)
     now = datetime.now(timezone.utc)
     ctx = {"slot": "dinner", "month": now.month}          # neutral ctx; dynamic fields recomputed at recommend
@@ -172,7 +172,7 @@ async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(cu
         raise HTTPException(422, f"unknown mode '{req.mode}' (expected 'recommend' or 'calibration')")
     app_user_id = uid or req.user_id
     if req.profile is not None:
-        ans, _ = normalize_onboarding(dict(req.profile))   # accept 5-screen shape here too; identity for old-shape
+        ans, _ = normalize_onboarding(dict(req.profile), state.config)   # accept 5-screen shape here too; identity for old-shape
         ans = _resolve_allergens(ans)
     elif app_user_id and settings.SUPABASE_DB_URL:
         ans = db.load_onboarding(app_user_id)
@@ -182,8 +182,10 @@ async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(cu
         raise HTTPException(422, "provide profile (dev) or user_id with a stored profile")
     ctx = req.context.model_dump()
     ctx["cuisine_groups"] = req.cuisine_groups or []          # RFC-CUISINE-001: session-scoped only
+    ctx["session_diet_scope"] = req.session_diet_scope        # RFC-DIETFILTER-001: session-scoped only
     rec_log.info(f"start | user={app_user_id or '-'} household={ans.get('household_type', '-')} "
-                 f"mode={req.mode} slot={ctx.get('slot')} modes={ctx.get('modes', [])} cuisine_groups={ctx['cuisine_groups']}",
+                 f"mode={req.mode} slot={ctx.get('slot')} modes={ctx.get('modes', [])} "
+                 f"cuisine_groups={ctx['cuisine_groups']} session_diet_scope={ctx['session_diet_scope']}",
                  extra={"category": "RECOMMENDATION"})
     t0 = time.perf_counter()
     if req.mode == "calibration":
@@ -221,6 +223,16 @@ async def recommend_endpoint(req: RecommendRequest, uid: str | None = Depends(cu
                 db.log_signal(app_user_id, "adhoc_filter", datetime.now(timezone.utc),
                               meal_slot_id=db.REF["meal_slot"].get(ctx.get("slot")), plan_date=ctx.get("date"),
                               payload={"cuisine_groups": ctx["cuisine_groups"], "selection_count": len(ctx["cuisine_groups"])})
+            except Exception as e:
+                warnings.append(f"adhoc_filter logging skipped: {e}")
+        if th.session_diet_scope != "ALL":
+            # RFC-DIETFILTER-001 §7: same adhoc_filter channel/shape as cuisine_groups above --
+            # banks the VALIDATED scope actually applied (th, not the raw request -- an
+            # out-of-range request already defaulted to ALL and wouldn't reach here).
+            try:
+                db.log_signal(app_user_id, "adhoc_filter", datetime.now(timezone.utc),
+                              meal_slot_id=db.REF["meal_slot"].get(ctx.get("slot")), plan_date=ctx.get("date"),
+                              payload={"session_diet_scope": th.session_diet_scope})
             except Exception as e:
                 warnings.append(f"adhoc_filter logging skipped: {e}")
 

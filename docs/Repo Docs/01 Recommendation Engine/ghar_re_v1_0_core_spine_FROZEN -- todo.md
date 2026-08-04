@@ -740,4 +740,6 @@ Everything is a named parameter with a v1 default; the function is linear/multip
 | SP-F21 | RFC | New BASE module `m_cuisine_pref` (request-time soft cuisine boost) + context-aware `conf_k` damping on `m_palette` (§B9 hook) — RFC-CUISINE-001 in `Code/RFCs/` | founder sign-off | DONE — applied 2026-07-31 |
 | SP-F22 | RFC | `m_weather` (§B7) gated on the household's OWN regional `comfort_hero` set (KB §R3), not a generic pan-India tag match — RFC-KB-002 in `Code/RFCs/` | founder sign-off | DONE — applied 2026-07-31 |
 | SP-F23 | RFC | Cold-start calibration grid (3 expected-positive + 2 planted-negative/slot, applies `ghar_calibration_matrix_spec_v1`); required building §1's `d(a,b)` fresh (`ghar_re/distance.py`, never existed before) — RFC-CALIB-001 in `Code/RFCs/` | founder sign-off | DONE — applied 2026-07-31 |
+| SP-F24 | RFC | Session Meal-Type Filter (`session_diet_scope`, new hard-exclude predicate `A1_session_scope` on the existing `dish.diet`, tighten-only within the onboarding diet ceiling) — RFC-DIETFILTER-001 in `Code/RFCs/` | founder sign-off | DONE — applied 2026-08-04 |
+| SP-F25 | later | `meat_exclusions` standing-filter fix (spec/code gap: captured at onboarding, never read by any filter) — separate future RFC, needs ingredient-level meat ontology | ingredient meat-ontology work | OPEN |
 

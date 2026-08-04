@@ -22,6 +22,11 @@ class RecommendRequest(BaseModel):
     # to the profile). Unknown/invalid group values are silently inert, not a 400 (soft signal
     # fails open) -- validated only as a list of strings at this boundary.
     cuisine_groups: Optional[List[str]] = None
+    # RFC-DIETFILTER-001: "Session Meal-Type Filter" -- session-scoped, tighten-only narrowing of
+    # the onboarding diet ceiling (ALL|VEG|EGG|NON_VEG), never persisted. Always sent (default
+    # ALL) by the client; a value outside the caller's diet ceiling is rejected server-side and
+    # silently falls back to ALL for this pull (never a 400 -- see engine.py's warnings).
+    session_diet_scope: str = "ALL"
     # RFC-CALIB-001: "recommend" (default) = normal assemble-7; "calibration" = the cold-start
     # grid (single heroes, cell_role assigned). Same surface, per calibration_matrix_spec_v1 §5.
     mode: str = "recommend"
@@ -49,6 +54,7 @@ class ThetaStamp(BaseModel):
     blend: float; income_band: str; income_conf: float; time_route: str
     effort_ceiling: float; adventurousness: float; rho_disc: float; spice_ceiling: int
     season: str; is_migrant: bool
+    diet: str  # RFC-DIETFILTER-001: lets the client gate the meal-type filter UI (hidden for veg)
 
 class RecommendResponse(BaseModel):
     pull_id: str

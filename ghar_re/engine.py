@@ -16,6 +16,12 @@ def recommend(dishes, ans, ctx, cfg, k=7):
                             "(deferred derivation SP-F/A5) -> fasting filter disabled to avoid empty result.")
             th.active_modes = tuple(m for m in th.active_modes if m!="fasting")
 
+    # RFC-DIETFILTER-001: an out-of-range session_diet_scope was silently defaulted to ALL at
+    # derivation time (profile.py) -- surface it here so the caller can log the anomaly.
+    if th.meta.get("session_diet_scope_rejected"):
+        warnings.append(f"session_diet_scope '{th.meta['session_diet_scope_requested']}' not allowed "
+                        f"for diet='{th.diet}' -> defaulted to ALL for this pull.")
+
     # 1. FILTER + SCORE eligible dishes for this slot
     scored={}; filtered_out=0
     for d in dishes.values():

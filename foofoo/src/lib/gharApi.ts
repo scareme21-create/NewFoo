@@ -50,19 +50,31 @@ export type Plate = {
   cell_role: string | null;
 };
 export type RecommendContext = { slot: string; date?: string; modes?: string[]; calorie_target?: number };
+export type ThetaStamp = {
+  blend: number; income_band: string; income_conf: number; time_route: string;
+  effort_ceiling: number; adventurousness: number; rho_disc: number; spice_ceiling: number;
+  season: string; is_migrant: boolean;
+  diet: string; // RFC-DIETFILTER-001: gates the meal-type filter UI (hidden for veg)
+};
 export type RecommendResponse = {
   pull_id: string;
   config_stamp: string;
-  theta: Record<string, unknown>;
+  theta: ThetaStamp;
   plates: Plate[];
   warnings: string[];
 };
+// Session Meal-Type Filter values (RFC-DIETFILTER-001) — tighten-only narrowing of the
+// onboarding diet ceiling for a single pull, never persisted.
+export type SessionDietScope = 'ALL' | 'VEG' | 'EGG' | 'NON_VEG';
 // `profile` lets a caller pass the onboarding answers inline (the dev path) to get dishes
 // BEFORE the profile is persisted — used by the Final Dish grid, which runs mid-onboarding.
 // When omitted it's dropped from the body, so the server uses the stored-profile (user_id) path.
 // `mode`: 'recommend' (default) | 'calibration' (RFC-CALIB-001 — the cold-start grid).
 // `cuisineGroups`: RFC-CUISINE-001 — session-scoped soft preference (never persisted); omit or
 // pass [] for no preference.
+// `sessionDietScope`: RFC-DIETFILTER-001 — session-scoped hard narrowing (never persisted);
+// omit for 'ALL' (no narrowing). An out-of-range value for the caller's diet is rejected
+// server-side and silently defaults to ALL for this pull (see RecommendResponse.warnings).
 export function getRecommendation(
   userId: string | null,
   context: RecommendContext,
@@ -70,9 +82,11 @@ export function getRecommendation(
   profile?: Record<string, unknown> | null,
   mode: 'recommend' | 'calibration' = 'recommend',
   cuisineGroups?: string[],
+  sessionDietScope: SessionDietScope = 'ALL',
 ): Promise<ApiResult<RecommendResponse>> {
   return postJson<RecommendResponse>('/v1/recommend', {
     user_id: userId, context, k, profile, mode, cuisine_groups: cuisineGroups,
+    session_diet_scope: sessionDietScope,
   });
 }
 

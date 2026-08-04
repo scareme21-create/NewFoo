@@ -1,5 +1,18 @@
 """Hard filters — remove ineligible dishes BEFORE scoring. Safety-first, fail-closed on allergens."""
 
+# RFC-DIETFILTER-001: session-scoped meal-type narrowing (tighten-only). Keyed on the onboarding
+# diet ceiling; ALL is always allowed (a no-op) for every diet type.
+SESSION_DIET_SCOPES = {
+    "veg":        frozenset({"ALL", "VEG"}),
+    "eggetarian": frozenset({"ALL", "VEG", "EGG"}),
+    "egg":        frozenset({"ALL", "VEG", "EGG"}),
+    "non_veg":    frozenset({"ALL", "VEG", "EGG", "NON_VEG"}),
+}
+
+def session_diet_scope_allowed(diet, scope):
+    """True if `scope` (ALL/VEG/EGG/NON_VEG) is within the diet ceiling's allowed set."""
+    return scope in SESSION_DIET_SCOPES.get(diet, frozenset({"ALL"}))
+
 def _diet_ok(dish, th):
     if th.diet=="veg": return dish.diet=="veg"
     if th.diet in ("eggetarian","egg"): return dish.diet in ("veg","egg")
@@ -16,6 +29,11 @@ def pass_filters(dish, th):
     # A1 diet
     if diet=="veg" and dish.diet!="veg": return False,"A1_diet"
     if diet in ("eggetarian","egg") and dish.diet not in ("veg","egg"): return False,"A1_diet"
+    # RFC-DIETFILTER-001: session meal-type filter -- hard exclude, applied AFTER the standing
+    # A1 diet filter above (both must pass). th.session_diet_scope is pre-validated against the
+    # diet ceiling at derivation time (profile.py), so ALL is the only value that never excludes.
+    if th.session_diet_scope != "ALL" and dish.diet != th.session_diet_scope.lower():
+        return False,"A1_session_scope"
     # A1 vegan (RFC-ONBOARD-001): vegan household additionally requires vegan-flagged dishes.
     # dish.vegan is a real boolean in the catalogue (not 'Y'/'N') — test the bool, fail-closed.
     if th.is_vegan and not dish.vegan: return False,"A1_vegan"
