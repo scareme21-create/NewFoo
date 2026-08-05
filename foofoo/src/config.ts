@@ -7,7 +7,7 @@
 // ============================================================
 
 // THE ONE LINE YOU EDIT WHEN YOU CHANGE NETWORKS:
-export const API_BASE_URL = "http://192.168.29.27:8080";
+export const API_BASE_URL = "http://localhost:8080";
 
 // Your Cloudinary cloud name (find it at cloudinary.com → Dashboard → "Cloud name").
 // Leave it "" until the dish photos are uploaded — the app then shows plain tiles, no error.
