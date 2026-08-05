@@ -1,7 +1,7 @@
 /**
  * final-dish.tsx (the cold-start calibration grid, RFC-CALIB-001) tests:
- *  - renders without crashing and degrades to the placeholder grid when calibration mode
- *    is unreachable, same "never render empty" contract as plan.tsx.
+ *  - renders without crashing and shows an error + retry (never fake dishes) when calibration
+ *    mode is unreachable.
  *  - the screen is SKIPPABLE (spec §6, frozen): Finish/Skip must never be disabled, with
  *    zero or many likes -- this was a real regression fixed by RFC-CALIB-001 (the screen was
  *    wrongly non-skippable before), so it's worth locking in as a test, not just a memory.
@@ -71,12 +71,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('FinalDishSelection (render smoke + skippability)', () => {
-  it('degrades to the placeholder grid when calibration mode is unreachable, and Finish/Skip is never disabled', async () => {
+  it('shows an error + retry (never fake dishes) when calibration mode is unreachable, and Finish/Skip is never disabled', async () => {
     mockGetRecommendation.mockResolvedValue({ ok: false, error: { code: 'NETWORK', message: 'unreachable' } });
     render(<FinalDishSelection />);
 
-    await waitFor(() => expect(screen.getByText('Masala Dosa')).toBeTruthy());
-    // Skippable per spec §6: with ZERO likes, the button still reads "Skip" and is enabled.
+    await waitFor(() => expect(screen.getByText(/Couldn't load your dishes/i)).toBeTruthy());
+    expect(screen.getByText('Retry')).toBeTruthy();
+    // No hardcoded/placeholder dish should ever stand in as if it were a real recommendation.
+    expect(screen.queryByText('Masala Dosa')).toBeNull();
+    // Skippable per spec §6: with ZERO likes, the button still reads "Skip" and is enabled,
+    // even while the grid itself is in an error state.
     expect(screen.getByText(/No problem — skip is always fine/i)).toBeTruthy();
     const button = screen.getByText(/Skip/);
     expect(button).toBeTruthy();

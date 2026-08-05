@@ -19,8 +19,8 @@
  * Reached via the intro/"curating" screen (final-dish-intro), not Screen 5 directly.
  *
  * DISHES: come from /v1/recommend calibration mode (one call per slot, inline profile since
- * onboarding isn't persisted until Finish). If the API is unreachable the placeholder grid
- * below is kept (no ids, so taps there just toggle the heart locally — nothing to post).
+ * onboarding isn't persisted until Finish). If the API is unreachable an error + retry shows
+ * instead of the grid — never fake dishes standing in as if they were real recommendations.
  */
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -45,32 +45,6 @@ type Slot = { slot: string; dishes: Dish[] };
 
 const SLOT_LABELS = ['Breakfast', 'Lunch', 'Dinner'] as const;
 
-// Fallback dishes — shown only if /v1/recommend can't be reached (offline / API down), so
-// the grid never renders empty. Real dishes replace these on load. No images (muted tiles).
-const PLACEHOLDER_SLOTS: Slot[] = [
-  {
-    slot: 'Breakfast',
-    dishes: [
-      { id: 'b1', name: 'Masala Dosa' }, { id: 'b2', name: 'Poha' }, { id: 'b3', name: 'Aloo Paratha' },
-      { id: 'b4', name: 'Idli Sambar' }, { id: 'b5', name: 'Upma' },
-    ],
-  },
-  {
-    slot: 'Lunch',
-    dishes: [
-      { id: 'l1', name: 'Rajma Chawal' }, { id: 'l2', name: 'Chole Bhature' }, { id: 'l3', name: 'Veg Thali' },
-      { id: 'l4', name: 'Bisi Bele Bath' }, { id: 'l5', name: 'Dal Tadka' },
-    ],
-  },
-  {
-    slot: 'Dinner',
-    dishes: [
-      { id: 'd1', name: 'Paneer Butter Masala' }, { id: 'd2', name: 'Palak Paneer' }, { id: 'd3', name: 'Veg Pulao' },
-      { id: 'd4', name: 'Baingan Bharta' }, { id: 'd5', name: 'Kadhi Chawal' },
-    ],
-  },
-];
-
 const ROWS = 5; // 5 dishes per slot
 
 export default function FinalDishSelection() {
@@ -79,8 +53,11 @@ export default function FinalDishSelection() {
   const { answers } = useOnboarding();
   // Multi-like set (tap-to-like, binary). Skippable — no minimum required (spec §6).
   const [liked, setLiked] = useState<string[]>([]);
-  // Real dishes from the engine; starts as the placeholder grid and swaps in on load.
-  const [slots, setSlots] = useState<Slot[]>(PLACEHOLDER_SLOTS);
+  // Real dishes from the engine; empty until the first successful load (never seeded with
+  // fake dishes — a genuine failure shows an error + retry instead).
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [retryToken, setRetryToken] = useState(0);
   // Signed-in user id — needed to attribute /v1/feedback taps (FeedbackRequest.user_id is required).
   const [uid, setUid] = useState<string | null>(null);
 
@@ -95,7 +72,7 @@ export default function FinalDishSelection() {
 
   // Load real per-slot dishes: one /v1/recommend CALIBRATION-mode call per slot, inline profile
   // (the onboarding answers aren't persisted until Finish). Only swap in the live grid if EVERY
-  // slot returns dishes — otherwise keep the placeholders so the screen never renders empty.
+  // slot returns dishes — otherwise show an error + retry rather than fake dishes.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -105,7 +82,7 @@ export default function FinalDishSelection() {
         SLOT_LABELS.map((s) => getRecommendation(null, { slot: s.toLowerCase(), date }, ROWS, profile, 'calibration')),
       );
       if (cancelled) return;
-      if (!results.every((r) => r.ok && r.data.plates.length > 0)) return; // keep placeholders
+      if (!results.every((r) => r.ok && r.data.plates.length > 0)) { setStatus('error'); return; }
       setSlots(
         SLOT_LABELS.map((label, i) => {
           const r = results[i];
@@ -122,9 +99,10 @@ export default function FinalDishSelection() {
           return { slot: label, dishes };
         }),
       );
+      setStatus('ready');
     })();
     return () => { cancelled = true; };
-  }, [answers]);
+  }, [answers, retryToken]);
 
   // Tap-to-like: toggle locally, and (best-effort, live data only) post the tap as a
   // calibration signal — event_source='calibration', payload carries cell_role (never shown to
@@ -173,32 +151,57 @@ export default function FinalDishSelection() {
         </Text>
       </Animated.View>
 
-      {/* Slot headers, aligned to the 3 columns. */}
+      {/* Slot headers, aligned to the 3 columns — static labels, independent of load state. */}
       <View style={styles.headerRow}>
-        {slots.map((s) => (
-          <View key={s.slot} style={[styles.slotPill, { backgroundColor: t.colors.heading }]}>
+        {SLOT_LABELS.map((label) => (
+          <View key={label} style={[styles.slotPill, { backgroundColor: t.colors.heading }]}>
             <Text style={[styles.slotPillText, { color: t.colors.background, fontFamily: t.fonts.bodySemiBold }]}>
-              {s.slot}
+              {label}
             </Text>
           </View>
         ))}
       </View>
 
-      {/* 5 rows × 3 columns — flex-filled so all 15 fit without scrolling. */}
-      <View style={styles.grid}>
-        {Array.from({ length: ROWS }).map((_, row) => (
-          <View key={row} style={styles.gridRow}>
-            {slots.map((s) => {
-              const d = s.dishes[row];
-              // Empty spacer keeps the 3-column alignment if a slot returned < ROWS dishes.
-              if (!d) return <View key={`${s.slot}-${row}`} style={styles.cardWrap} />;
-              return (
-                <DishCard key={d.id} dish={d} liked={liked.includes(d.id)} onToggle={() => toggle(s.slot, d)} />
-              );
-            })}
-          </View>
-        ))}
-      </View>
+      {status === 'loading' && (
+        <View style={styles.stateBox}>
+          <Text style={[styles.stateText, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
+            Curating your dishes…
+          </Text>
+        </View>
+      )}
+
+      {status === 'error' && (
+        <View style={styles.stateBox}>
+          <Text style={[styles.stateText, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
+            Couldn't load your dishes — check your connection and try again.
+          </Text>
+          <Pressable
+            onPress={() => setRetryToken((n) => n + 1)}
+            style={({ pressed }) => [styles.retryButton, { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 }]}>
+            <Text style={[styles.retryLabel, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
+              Retry
+            </Text>
+          </Pressable>
+        </View>
+      )}
+
+      {status === 'ready' && (
+        /* 5 rows × 3 columns — flex-filled so all 15 fit without scrolling. */
+        <View style={styles.grid}>
+          {Array.from({ length: ROWS }).map((_, row) => (
+            <View key={row} style={styles.gridRow}>
+              {slots.map((s) => {
+                const d = s.dishes[row];
+                // Empty spacer keeps the 3-column alignment if a slot returned < ROWS dishes.
+                if (!d) return <View key={`${s.slot}-${row}`} style={styles.cardWrap} />;
+                return (
+                  <DishCard key={d.id} dish={d} liked={liked.includes(d.id)} onToggle={() => toggle(s.slot, d)} />
+                );
+              })}
+            </View>
+          ))}
+        </View>
+      )}
 
       <View style={styles.footer}>
         <Text style={[styles.count, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
@@ -261,6 +264,10 @@ const styles = StyleSheet.create({
   slotPillText: { fontSize: 14 },
 
   grid: { flex: 1 },
+  stateBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 },
+  stateText: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingHorizontal: 24 },
+  retryButton: { height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
+  retryLabel: { fontSize: 14 },
   gridRow: { flex: 1, flexDirection: 'row', gap: GAP, marginBottom: GAP },
   cardWrap: { flex: 1 },
   card: { flex: 1, borderRadius: 12, padding: 6 },

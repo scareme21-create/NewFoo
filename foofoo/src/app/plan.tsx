@@ -62,7 +62,6 @@ export type Dish = {
   carbDishId?: string;
 };
 type SlotKey = 'Breakfast' | 'Lunch' | 'Dinner';
-type SlotPlan = { slot: SlotKey; main: Dish; options: Dish[] };
 type FilterKey = 'Cuisine' | 'MealType';
 
 // RFC-DIETFILTER-001 Decision 4 (allowed-scopes table), mirrored client-side only to decide
@@ -75,50 +74,6 @@ const MEAL_TYPE_OPTIONS_BY_DIET: Record<string, { slug: SessionDietScope; label:
   ],
   // veg intentionally omitted — ALL == VEG for a veg user, so the filter has nothing to narrow.
 };
-
-const DESC = 'A popular and iconic dish — placeholder copy until real dish descriptions are wired.';
-const mk = (id: string, name: string, tags: string, time: string, cal: number, complexity: string): Dish =>
-  ({ id, name, desc: DESC, tags, time, cal, complexity });
-
-// PLACEHOLDER day plan — real main+options come from POST /v1/recommend per slot.
-const DAY: SlotPlan[] = [
-  {
-    slot: 'Breakfast',
-    main: mk('b0', 'Masala Dosa', '#South Indian #Crepe #Vegan', '30 min', 350, 'Medium'),
-    options: [
-      mk('b1', 'Poha', '#Light #Savoury #Vegan', '15 min', 250, 'Easy'),
-      mk('b2', 'Aloo Paratha', '#Filling #Wheat', '25 min', 400, 'Medium'),
-      mk('b3', 'Idli Sambar', '#Steamed #South', '20 min', 300, 'Easy'),
-      mk('b4', 'Upma', '#Light #Savoury', '15 min', 260, 'Easy'),
-      mk('b5', 'Besan Chilla', '#Protein #Savoury', '20 min', 280, 'Easy'),
-      mk('b6', 'Paneer Paratha', '#Filling #Paneer', '30 min', 450, 'Medium'),
-    ],
-  },
-  {
-    slot: 'Lunch',
-    main: mk('l0', 'Rajma Chawal', '#Rice #Protein #Comfort', '40 min', 550, 'Medium'),
-    options: [
-      mk('l1', 'Chole Bhature', '#Fried #Indulgent', '45 min', 700, 'Involved'),
-      mk('l2', 'Veg Thali', '#Balanced #Variety', '50 min', 600, 'Involved'),
-      mk('l3', 'Dal Tadka', '#Light #Protein', '30 min', 350, 'Easy'),
-      mk('l4', 'Bisi Bele Bath', '#Rice #South', '40 min', 500, 'Medium'),
-      mk('l5', 'Kadhi Chawal', '#Comfort #Tangy', '35 min', 450, 'Medium'),
-      mk('l6', 'Veg Biryani', '#Rice #Festive', '55 min', 620, 'Involved'),
-    ],
-  },
-  {
-    slot: 'Dinner',
-    main: mk('d0', 'Paneer Butter Masala', '#Rich #Paneer', '40 min', 600, 'Medium'),
-    options: [
-      mk('d1', 'Palak Paneer', '#Greens #Paneer', '35 min', 450, 'Medium'),
-      mk('d2', 'Veg Pulao', '#Rice #Light', '30 min', 400, 'Easy'),
-      mk('d3', 'Baingan Bharta', '#Smoky #Vegan', '35 min', 300, 'Medium'),
-      mk('d4', 'Mixed Veg Curry', '#Veggies #Light', '30 min', 320, 'Easy'),
-      mk('d5', 'Dal Makhani', '#Rich #Protein', '50 min', 500, 'Involved'),
-      mk('d6', 'Malai Kofta', '#Rich #Festive', '55 min', 650, 'Involved'),
-    ],
-  },
-];
 
 const TABS = ['Home', 'Plan', 'Pantry', 'Social', 'More'];
 const SLOT_KEYS: SlotKey[] = ['Breakfast', 'Lunch', 'Dinner'];
@@ -168,17 +123,17 @@ export default function PlanPage() {
   const [filters, setFilters] = useState<Record<FilterKey, string[]>>({ Cuisine: [], MealType: [] });
 
   // Per-slot main + its ordered options, as state so a swap preserves option positions.
-  const [plan, setPlan] = useState<Record<SlotKey, { main: Dish; options: Dish[] }>>({
-    Breakfast: { main: DAY[0].main, options: DAY[0].options },
-    Lunch: { main: DAY[1].main, options: DAY[1].options },
-    Dinner: { main: DAY[2].main, options: DAY[2].options },
-  });
+  // Null until the first successful /v1/recommend round-trip lands — never seeded with
+  // fake dishes (a genuine failure shows an error + retry, not mock data standing in as real).
+  const [plan, setPlan] = useState<Record<SlotKey, { main: Dish; options: Dish[] }> | null>(null);
   const [expanded, setExpanded] = useState<Record<SlotKey, boolean>>({
     Breakfast: false, Lunch: false, Dinner: false,
   });
   const [liked, setLiked] = useState<string[]>([]);
-  // True when the placeholder day is showing because /v1/recommend couldn't be reached.
-  const [usingSample, setUsingSample] = useState(false);
+  // 'loading' only applies to the very first load (plan===null); a failed refetch after that
+  // (e.g. changing a filter) flips straight to 'error' rather than reverting to a spinner.
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [retryToken, setRetryToken] = useState(0);
   // Signed-in user id (captured on load) — used to attribute feedback.
   const [uid, setUid] = useState<string | null>(null);
   // Live cuisine_group master (RFC-CUISINE-002) — empty until fetched; an empty/errored
@@ -198,8 +153,9 @@ export default function PlanPage() {
   );
 
   // Load the day from the engine: one /v1/recommend per slot, re-fetched whenever the cuisine
-  // filter selection changes (RFC-CUISINE-001 — a soft preference, sent live). If any slot fails
-  // (offline / API unreachable / no stored profile yet), keep the placeholder day and flag it.
+  // filter selection changes (RFC-CUISINE-001 — a soft preference, sent live) or Retry is
+  // pressed. If any slot fails (offline / API unreachable / no stored profile yet), surface an
+  // error + retry instead of ever standing in fake dishes for a real recommendation.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -225,13 +181,13 @@ export default function PlanPage() {
           allOk = false;
         }
       });
-      if (allOk) { setPlan(next); setUsingSample(false); } else { setUsingSample(true); }
+      if (allOk) { setPlan(next); setStatus('ready'); } else { setStatus('error'); }
       // Diet is stable per user regardless of slot — pick it up off the first live theta.
       const firstLive = results.find((r) => r.ok);
       if (firstLive?.ok) setUserDiet(firstLive.data.theta.diet);
     })();
     return () => { cancelled = true; };
-  }, [filters.Cuisine, filters.MealType]);
+  }, [filters.Cuisine, filters.MealType, retryToken]);
 
   // Live cuisine filter options (RFC-CUISINE-002). Non-essential to generating a plan, so a
   // failed/empty fetch just leaves the filter empty rather than blocking the page.
@@ -257,9 +213,10 @@ export default function PlanPage() {
     });
   }
   function swapMain(slot: SlotKey, index: number) {
+    if (!plan) return; // only reachable once status==='ready', i.e. plan is populated
     const { main, options } = plan[slot];
     const { main: picked, options: newOptions } = applySwap(main, options, index);
-    setPlan((cur) => ({ ...cur, [slot]: { main: picked, options: newOptions } }));
+    setPlan((cur) => (cur ? { ...cur, [slot]: { main: picked, options: newOptions } } : cur));
     // Record the choice as a selection -> meal_plan_entry (best-effort; only on live data,
     // where we have real dish ids — the sample day has none). Degrades if unreachable.
     if (uid && picked.heroDishId) {
@@ -396,33 +353,55 @@ export default function PlanPage() {
         </View>
       ) : (
         <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-          {usingSample && (
-            <Text style={[styles.sampleNote, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
-              Showing sample meals — couldn't reach the kitchen.
-            </Text>
+          {status === 'loading' && (
+            <View style={styles.stateBox}>
+              <Text style={[styles.stateText, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
+                Curating your plan…
+              </Text>
+            </View>
           )}
-          {/* 3. Meal cards — always all three slots (Meal filter removed) */}
-          {SLOT_KEYS.map((slot) => (
-            <MealCard
-              key={slot}
-              slot={slot}
-              dish={plan[slot].main}
-              options={plan[slot].options}
-              showCal={showCal}
-              expanded={expanded[slot]}
-              liked={liked}
-              onToggleExpand={() => setExpanded((cur) => ({ ...cur, [slot]: !cur[slot] }))}
-              onLike={toggleLike}
-              onPick={(i) => swapMain(slot, i)}
-            />
-          ))}
 
-          {/* 4. Grocery list */}
-          <Pressable style={({ pressed }) => [styles.grocery, { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 }]}>
-            <Text style={[styles.groceryText, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
-              Grocery List
-            </Text>
-          </Pressable>
+          {status === 'error' && (
+            <View style={styles.stateBox}>
+              <Text style={[styles.stateText, { color: t.colors.textSecondary, fontFamily: t.fonts.body }]}>
+                Couldn't reach the kitchen — check your connection and try again.
+              </Text>
+              <Pressable
+                onPress={() => setRetryToken((n) => n + 1)}
+                style={({ pressed }) => [styles.retryButton, { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 }]}>
+                <Text style={[styles.retryLabel, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
+                  Retry
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {status === 'ready' && plan && (
+            <>
+              {/* 3. Meal cards — always all three slots (Meal filter removed) */}
+              {SLOT_KEYS.map((slot) => (
+                <MealCard
+                  key={slot}
+                  slot={slot}
+                  dish={plan[slot].main}
+                  options={plan[slot].options}
+                  showCal={showCal}
+                  expanded={expanded[slot]}
+                  liked={liked}
+                  onToggleExpand={() => setExpanded((cur) => ({ ...cur, [slot]: !cur[slot] }))}
+                  onLike={toggleLike}
+                  onPick={(i) => swapMain(slot, i)}
+                />
+              ))}
+
+              {/* 4. Grocery list */}
+              <Pressable style={({ pressed }) => [styles.grocery, { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 }]}>
+                <Text style={[styles.groceryText, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
+                  Grocery List
+                </Text>
+              </Pressable>
+            </>
+          )}
         </ScrollView>
       )}
 
@@ -595,7 +574,10 @@ const styles = StyleSheet.create({
   check: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
 
   body: { flex: 1, paddingHorizontal: 16 },
-  sampleNote: { fontSize: 12, lineHeight: 16, textAlign: 'center', marginTop: 8 },
+  stateBox: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60, gap: 16 },
+  stateText: { fontSize: 14, lineHeight: 20, textAlign: 'center', paddingHorizontal: 24 },
+  retryButton: { height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
+  retryLabel: { fontSize: 14 },
   mealBlock: { marginTop: 4 },
   slotLabel: { fontSize: 12, letterSpacing: 1, marginTop: 10, marginBottom: 6 },
   card: { borderRadius: 16, borderWidth: 1, padding: 10 },

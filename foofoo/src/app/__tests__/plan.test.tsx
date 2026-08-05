@@ -2,8 +2,8 @@
  * plan.tsx tests. Pure helpers (metaLine, applySwap) are fully covered with no mocking —
  * they're the same logic swapMain/MealCard use, just extracted so they're testable in
  * isolation. PlanPage itself gets one render smoke test: the network layer is mocked to
- * fail, proving the whole tree mounts and degrades to the sample day rather than crashing
- * or rendering blank (the real-world "API unreachable" case).
+ * fail, proving the whole tree mounts and shows an error + retry (never fake dishes) rather
+ * than crashing or rendering blank (the real-world "API unreachable" case).
  */
 import { render, screen, waitFor } from '@testing-library/react-native';
 import { metaLine, applySwap, type Dish } from '../plan';
@@ -133,12 +133,13 @@ describe('applySwap', () => {
 });
 
 describe('PlanPage (render smoke)', () => {
-  it('mounts without crashing and degrades to the sample day when /v1/recommend is unreachable', async () => {
+  it('mounts without crashing and shows an error + retry (never fake dishes) when /v1/recommend is unreachable', async () => {
     const PlanPage = require('../plan').default;
     render(<PlanPage />);
     await waitFor(() => expect(screen.getByText(/couldn't reach the kitchen/i)).toBeTruthy());
-    // The placeholder day's breakfast main dish should be visible once the fallback lands.
-    expect(screen.getByText('Masala Dosa')).toBeTruthy();
-    expect(screen.getByText('BREAKFAST')).toBeTruthy();
+    expect(screen.getByText('Retry')).toBeTruthy();
+    // No hardcoded/placeholder dish should ever stand in as if it were a real recommendation.
+    expect(screen.queryByText('Masala Dosa')).toBeNull();
+    expect(screen.queryByText('BREAKFAST')).toBeNull();
   });
 });
