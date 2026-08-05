@@ -2,11 +2,13 @@
 
 Standard-library unittest (pytest/httpx not installed). Covers the paths testable
 without a live DB/engine: boundary validation, the exception→response mapping and
-GHAR_ENV gating, the retry policy, startup fail-fast, and the code register.
+GHAR_ENV gating, the retry policy, startup fail-fast, the code register, and (via a
+fake connection pool -- no live DB needed) db.py's connection-liveness/discard
+behavior (RFC-DBCONN-001).
 
-DB/engine-dependent negatives (per-dish safety exclude, safety-cache-missing at
-runtime, DB down, weather degrade) need an integration environment; they're listed
-in §20 and exercised there, not duplicated here.
+Engine-dependent negatives (per-dish safety exclude, safety-cache-missing at
+runtime, weather degrade) need an integration environment; they're listed in §20
+and exercised there, not duplicated here.
 
 Run:  PYTHONPATH=. .venv/bin/python tests/test_resilience.py
 """
@@ -23,7 +25,10 @@ os.environ.setdefault("SUPABASE_DB_URL", "")
 from ghar_logging import init_logging
 init_logging()
 
+import psycopg2
+
 import ghar_api.app.main as main
+from ghar_api.app import db
 from ghar_api.app import error_handlers as H
 from ghar_api.app.settings import settings
 from fastapi.exceptions import RequestValidationError
@@ -109,6 +114,112 @@ class StartupFailFastTest(unittest.TestCase):
             self.assertEqual(ctx.exception.code, "CFG002")
         finally:
             main.load_catalogue = original
+
+
+class FakeCursor:
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+    def execute(self, *a): pass
+
+
+class FakeConn:
+    """Minimal psycopg2-connection double. alive=False makes cursor()/rollback() behave
+    like a connection Supabase's pooler already killed (RFC-DBCONN-001's actual bug)."""
+    def __init__(self, name, alive=True):
+        self.name, self.alive = name, alive
+        self.committed = self.rolled_back = False
+
+    def cursor(self):
+        if not self.alive:
+            raise psycopg2.OperationalError("server closed the connection unexpectedly")
+        return FakeCursor()
+
+    def commit(self):
+        self.committed = True
+
+    def rollback(self):
+        if not self.alive:
+            raise psycopg2.OperationalError("server closed the connection unexpectedly")
+        self.rolled_back = True
+
+
+class FakePool:
+    """Minimal SimpleConnectionPool double: getconn() hands out a scripted queue of
+    connections; putconn(close=...) records whether each was discarded or returned,
+    so tests can assert a dead connection is never silently re-pooled."""
+    def __init__(self, conns):
+        self._queue = list(conns)
+        self.returned = []  # [(conn, close), ...] in call order
+
+    def getconn(self):
+        return self._queue.pop(0)
+
+    def putconn(self, conn, key=None, close=False):
+        self.returned.append((conn, close))
+
+
+class DbConnLivenessTest(unittest.TestCase):
+    """RFC-DBCONN-001: conn() validates liveness at checkout and discards (never
+    re-pools) a connection that's dead at checkout or dies mid-request."""
+
+    def tearDown(self):
+        db._pool = None  # never leak a fake pool into another test
+
+    def test_healthy_connection_is_returned_to_pool_no_regression(self):
+        c = FakeConn("c1", alive=True)
+        db._pool = FakePool([c])
+        with db.conn() as got:
+            self.assertIs(got, c)
+        self.assertTrue(c.committed)
+        self.assertEqual(db._pool.returned, [(c, False)])
+
+    def test_poisoned_pooled_connection_is_discarded_and_a_fresh_one_used(self):
+        dead, fresh = FakeConn("dead", alive=False), FakeConn("fresh", alive=True)
+        db._pool = FakePool([dead, fresh])
+        with db.conn() as got:
+            self.assertIs(got, fresh)
+        self.assertEqual(db._pool.returned, [(dead, True), (fresh, False)])
+
+    def test_exhausted_retries_raise_infrastructure_error_db001(self):
+        db._pool = FakePool([FakeConn(f"d{i}", alive=False) for i in range(3)])
+        with self.assertRaises(E.InfrastructureError) as ctx:
+            with db.conn():
+                pass
+        self.assertEqual(ctx.exception.code, "DB001")
+        self.assertEqual(len(db._pool.returned), 3)
+        self.assertTrue(all(close for _, close in db._pool.returned))  # none re-pooled
+
+    def test_connection_dying_mid_request_is_discarded_not_repooled(self):
+        c = FakeConn("c1", alive=True)
+        db._pool = FakePool([c])
+        with self.assertRaises(E.InfrastructureError) as ctx:
+            with db.conn():
+                raise psycopg2.OperationalError("server closed the connection unexpectedly")
+        self.assertEqual(ctx.exception.code, "DB004")
+        self.assertEqual(db._pool.returned, [(c, True)])  # discarded, never re-pooled
+
+    def test_rollback_failure_on_a_connection_that_died_mid_request_still_discards(self):
+        # A connection that dies mid-request may also fail its own rollback -- finally
+        # must still discard it rather than skip putconn() entirely.
+        c = FakeConn("c1", alive=True)
+        db._pool = FakePool([c])
+        def kill_and_fail():
+            c.alive = False
+            raise psycopg2.OperationalError("server closed the connection unexpectedly")
+        with self.assertRaises(psycopg2.OperationalError):
+            with db.conn():
+                kill_and_fail()
+        self.assertEqual(db._pool.returned, [(c, True)])  # still discarded
+
+    def test_repeated_identical_failure_reproduces_identically(self):
+        for _ in range(3):
+            db._pool = FakePool([FakeConn(f"d{i}", alive=False) for i in range(3)])
+            with self.assertRaises(E.InfrastructureError) as ctx:
+                with db.conn():
+                    pass
+            self.assertEqual(ctx.exception.code, "DB001")
+            self.assertEqual(len(db._pool.returned), 3)
+            self.assertTrue(all(close for _, close in db._pool.returned))
 
 
 class CodeRegisterTest(unittest.TestCase):

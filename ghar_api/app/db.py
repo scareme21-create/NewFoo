@@ -37,23 +37,43 @@ def init_pool():
     log.info("Connection pool established (min=1, max=8)", extra={"category": "DATABASE"})
     return _pool
 
+def _checkout_live_conn():
+    """getconn() + a liveness probe as one retryable unit (RFC-DBCONN-001 Decision 1).
+    Supabase's pooler can kill a pooled connection while it sits idle; getconn() alone
+    can't tell a poisoned connection from a healthy one. A connection that fails the
+    probe is discarded via putconn(close=True) -- never handed to the caller, never
+    silently re-pooled -- so retry_transient's bounded backoff gets a fresh one instead."""
+    c = _pool.getconn()
+    try:
+        with c.cursor() as cur:
+            cur.execute("SELECT 1")
+    except Exception:
+        _pool.putconn(c, close=True)
+        raise
+    return c
+
 @contextmanager
 def conn():
-    # Acquire with bounded retry on transient failures; map DB errors to the taxonomy.
+    # Acquire with bounded retry on transient failures (checkout + liveness together);
+    # map DB errors to the taxonomy (RFC-DBCONN-001).
     try:
-        c = retry_transient(lambda: _pool.getconn(), is_transient=_is_transient_db, label="db.getconn")
+        c = retry_transient(_checkout_live_conn, is_transient=_is_transient_db, label="db.getconn")
     except psycopg2.OperationalError as e:
         raise InfrastructureError("database unavailable", code="DB001", detail=str(e))
+    bad = False  # set True the instant we know this connection must never be re-pooled
     try:
         yield c; c.commit()                                  # commit or roll back — no half state (§12)
     except psycopg2.IntegrityError as e:
         c.rollback(); raise GharDataError("database constraint violation", code="DB021", detail=str(e))
     except psycopg2.OperationalError as e:
+        # Died mid-request (RFC-DBCONN-001 Decision 2) -- discard below, never re-pool, even
+        # if the rollback itself fails on the now-dead connection (finally still runs).
+        bad = True
         c.rollback(); raise InfrastructureError("database error", code="DB004", detail=str(e))
     except Exception:
         c.rollback(); raise                                   # GharError / other — roll back, bubble
     finally:
-        _pool.putconn(c)
+        _pool.putconn(c, close=bad)
 
 def health_counts():
     """(reachable, {dish, ingredient}) for /health. Never raises — fail-closed (§12)."""
@@ -154,6 +174,15 @@ def upsert_user_and_profile(app_user_id, ans, th, allergen_ids, extras=None, cal
         if allergen_ids:
             execute_values(cur, "insert into user_allergen (app_user_id, allergen_id) values %s",
                            [(app_user_id, aid) for aid in allergen_ids])
+
+def upsert_display_name(app_user_id, display_name):
+    """app_user.display_name — denormalized copy of the Supabase Auth display name (set at
+    create-id, before the onboarding profile exists), so app-side queries/features never need
+    an Auth Admin API call just to show a user's name."""
+    with conn() as c, c.cursor() as cur:
+        cur.execute("""insert into app_user (id, display_name) values (%s,%s)
+                       on conflict (id) do update set display_name=excluded.display_name""",
+                    (app_user_id, display_name))
 
 def load_onboarding(app_user_id):
     with conn() as c, c.cursor() as cur:
