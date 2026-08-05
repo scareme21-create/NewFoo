@@ -21,7 +21,8 @@ from .auth import current_user
 from . import db
 from .models import (RecommendRequest, RecommendResponse, Plate, ThetaStamp,
                      OnboardingRequest, OnboardingResponse, FeedbackRequest, FeedbackResponse,
-                     AnalyticsRequest, AnalyticsResponse, CuisinesResponse)
+                     AnalyticsRequest, AnalyticsResponse, CuisinesResponse,
+                     SetDisplayNameRequest, SetDisplayNameResponse)
 from ghar_re import profile as prof
 from .onboarding import normalize_onboarding
 
@@ -148,6 +149,19 @@ async def onboarding(req: OnboardingRequest, uid: str | None = Depends(current_u
         db.upsert_user_and_profile(app_user_id, ans, th, ans.get("allergens", []), extras,
                                    calibration_completed=req.calibration_completed)
     return OnboardingResponse(app_user_id=app_user_id, theta=_theta_stamp(th), stored=bool(settings.SUPABASE_DB_URL))
+
+@app.post("/v1/account/display-name", response_model=SetDisplayNameResponse)
+async def set_display_name(req: SetDisplayNameRequest, uid: str | None = Depends(current_user)):
+    """Denormalizes the Supabase Auth display name (set at create-id, pre-onboarding) into
+    app_user.display_name -- account-level data, never part of the onboarding profile/θ."""
+    if not settings.SUPABASE_DB_URL:
+        raise HTTPException(503, "display name storage requires a database connection")
+    app_user_id = uid or req.user_id
+    if not app_user_id:
+        raise HTTPException(422, "provide user_id (dev) or an authenticated session")
+    name = req.display_name.strip()
+    db.upsert_display_name(app_user_id, name)
+    return SetDisplayNameResponse(app_user_id=app_user_id, display_name=name)
 
 def _calibration_plate_dicts(cells):
     """Calibration cells (ghar_re.assemble_calibration) -> the same engine plate-dict shape

@@ -15,7 +15,14 @@ Sign in/up (`sign-in.tsx`, live Supabase email+password) → sign-up routes to
 Create ID (`create-id.tsx`, display name saved to auth metadata) → onboarding.
 Sign-in routes to the (temporary) `authed.tsx` landing.
 **Notes.** Supabase session is in-memory (reload drops login). Display name lives
-on the **account** (auth metadata), not the onboarding profile.
+on the **account** (auth metadata) — never part of the onboarding profile/θ — but
+is also denormalized (best-effort, fire-and-forget) into `app_user.display_name`
+via `POST /v1/account/display-name` (`db.upsert_display_name`), so app-side
+queries/features never need a Supabase Auth Admin API call just to show a user's
+name. The account-side `auth.updateUser` save is the source of truth; a failure
+of the denormalized copy never blocks onboarding (2026-08-05, addresses the
+`app_user.display_name` column — present since frozen migration 009 — having
+been unused until now).
 
 ---
 

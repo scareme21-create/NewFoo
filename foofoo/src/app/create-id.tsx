@@ -5,7 +5,10 @@
  * a name; email/password won't, so the field starts empty and the user types it).
  * Saves the name to the account via supabase.auth.updateUser, then continues
  * into the onboarding flow (Screen 1). Display name lives on the account, not the
- * onboarding profile (HANDOVER §6), so nothing here feeds the /v1/onboarding payload.
+ * onboarding profile (HANDOVER §6), so nothing here feeds the /v1/onboarding payload
+ * -- it's denormalized into app_user.display_name separately (best-effort; the
+ * account-side save above is the source of truth) so app-side queries never need
+ * an Auth Admin API call just to show a user's name.
  */
 import { useEffect, useState } from 'react';
 import {
@@ -17,6 +20,7 @@ import { router } from 'expo-router';
 
 import { supabase } from '@/lib/supabase';
 import { useTheme } from '@/theme';
+import { setDisplayName } from '@/lib/gharApi';
 
 export default function CreateId() {
   const t = useTheme();
@@ -39,10 +43,19 @@ export default function CreateId() {
   async function handleContinue() {
     setLoading(true); setErrorMsg(null);
     try {
-      const { error } = await supabase.auth.updateUser({
-        data: { display_name: name.trim() },
+      const trimmed = name.trim();
+      const { data, error } = await supabase.auth.updateUser({
+        data: { display_name: trimmed },
       });
       if (error) { setErrorMsg(error.message); return; }
+      // Best-effort denormalization into app_user.display_name — the account-side save
+      // above is the source of truth, so a failure here never blocks onboarding.
+      const uid = data.user?.id;
+      if (uid) {
+        void setDisplayName(uid, trimmed).then((res) => {
+          if (!res.ok) console.warn('[create-id] display name sync failed:', res.error.code, res.error.message);
+        });
+      }
       router.replace('/onboarding/step-1'); // into the onboarding flow
     } catch (e: any) {
       setErrorMsg(e?.message ?? 'Could not save your name. Please try again.');

@@ -104,6 +104,16 @@ class AnalyticsRequest(BaseModel):
 class AnalyticsResponse(BaseModel):
     event_id: str
 
+class SetDisplayNameRequest(BaseModel):
+    # Denormalizes the Supabase Auth display name into app_user.display_name (set at
+    # create-id, before the onboarding profile exists) -- account-level, not part of θ.
+    user_id: Optional[str] = None
+    display_name: str
+
+class SetDisplayNameResponse(BaseModel):
+    app_user_id: str
+    display_name: str
+
 class CuisineGroup(BaseModel):
     slug: str
     display_name: str

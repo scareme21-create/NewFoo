@@ -27,6 +27,14 @@ export function submitOnboarding(
   });
 }
 
+// POST /v1/account/display-name — denormalizes the Supabase Auth display name (set at
+// create-id, before the onboarding profile exists) into app_user.display_name. Account-level,
+// never sent as part of /v1/onboarding's profile payload.
+export type SetDisplayNameResponse = { app_user_id: string; display_name: string };
+export function setDisplayName(userId: string, displayName: string): Promise<ApiResult<SetDisplayNameResponse>> {
+  return postJson<SetDisplayNameResponse>('/v1/account/display-name', { user_id: userId, display_name: displayName });
+}
+
 // POST /v1/recommend — ranked plates for ONE meal slot (call once per slot for a day).
 // Plate now carries the primary hero's display metadata (time/calories/difficulty/tags) plus
 // its Cloudinary image public_id; each degrades to empty/null when unavailable.
