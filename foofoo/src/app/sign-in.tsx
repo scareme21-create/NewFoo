@@ -10,7 +10,7 @@
  * returns no session (data.session null) and the user must confirm via email
  * before signing in — handled below with a clear notice.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, Pressable,
   StyleSheet, Text, TextInput, View,
@@ -26,7 +26,15 @@ type Mode = 'signin' | 'signup';
 export default function SignIn() {
   const t = useTheme();
   const params = useLocalSearchParams<{ mode?: string }>();
-  const [mode, setMode] = useState<Mode>(params.mode === 'signup' ? 'signup' : 'signin');
+  // Initial state must match the statically pre-rendered HTML (always 'signin' --
+  // build time has no real query string), so the ?mode=signup override is applied
+  // client-side after mount instead of read directly into useState. Reading it
+  // directly caused a hydration text mismatch (React error #418) on the web build.
+  const [mode, setMode] = useState<Mode>('signin');
+
+  useEffect(() => {
+    if (params.mode === 'signup') setMode('signup');
+  }, [params.mode]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -69,7 +77,10 @@ export default function SignIn() {
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: t.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Pressable style={styles.flex} onPress={() => Keyboard.dismiss()} accessible={false}>
+      {/* On web, clicks on the TextInputs inside bubble up to this onPress and immediately
+          blur them back out (Keyboard.dismiss() blurs the focused field) -- only wire the
+          dismiss-on-tap-outside behavior up on native, where it doesn't have that problem. */}
+      <Pressable style={styles.flex} onPress={Platform.OS === 'web' ? undefined : () => Keyboard.dismiss()} accessible={false}>
       <Animated.View entering={FadeIn.duration(500)} style={styles.content}>
         <View style={[styles.toggle, { backgroundColor: t.colors.surfaceMuted, borderColor: t.colors.border }]}>
           {(['signin', 'signup'] as Mode[]).map((m) => {

@@ -23,7 +23,7 @@
  * instead of the grid — never fake dishes standing in as if they were real recommendations.
  */
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -60,6 +60,7 @@ export default function FinalDishSelection() {
   const [retryToken, setRetryToken] = useState(0);
   // Signed-in user id — needed to attribute /v1/feedback taps (FeedbackRequest.user_id is required).
   const [uid, setUid] = useState<string | null>(null);
+  const [finishing, setFinishing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,13 +123,15 @@ export default function FinalDishSelection() {
   }
 
   async function finish() {
-    // Submit the onboarding profile (screens 1–5) in the BACKGROUND, then go straight to
-    // Plan — we don't block the user on the network (it may be unreachable; api.ts degrades).
-    // calibration_completed=true stamps calibration_completed_at either way (finish OR skip
-    // are both "completed" — an engagement marker, not a tap-count gate, spec §6).
-    void submitOnboarding(uid, toProfilePayload(answers), true).then((res) => {
-      if (!res.ok) console.warn('[onboarding] submit failed:', res.error.code, res.error.message);
-    });
+    // Submit the onboarding profile (screens 1–5) and WAIT for it to land before navigating --
+    // Plan's first load asks /v1/recommend for this same profile immediately on mount, and
+    // firing this in the background used to let that request win the race against the still-
+    // in-flight save, 404ing with "no stored profile" even though the save succeeded moments
+    // later. calibration_completed=true stamps calibration_completed_at either way (finish OR
+    // skip are both "completed" — an engagement marker, not a tap-count gate, spec §6).
+    setFinishing(true);
+    const res = await submitOnboarding(uid, toProfilePayload(answers), true);
+    if (!res.ok) console.warn('[onboarding] submit failed:', res.error.code, res.error.message);
     router.replace('/plan'); // replace() so Back doesn't re-enter onboarding
   }
 
@@ -208,11 +211,16 @@ export default function FinalDishSelection() {
           {liked.length > 0 ? `${liked.length} selected` : 'No problem — skip is always fine'}
         </Text>
         <Pressable
+          disabled={finishing}
           onPress={finish}
-          style={({ pressed }) => [styles.button, { backgroundColor: t.colors.selected, opacity: pressed ? 0.9 : 1 }]}>
-          <Text style={[styles.buttonLabel, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
-            {liked.length > 0 ? 'Finish  →' : 'Skip  →'}
-          </Text>
+          style={({ pressed }) => [styles.button, { backgroundColor: t.colors.selected, opacity: pressed || finishing ? 0.9 : 1 }]}>
+          {finishing ? (
+            <ActivityIndicator color={t.colors.onSelected} />
+          ) : (
+            <Text style={[styles.buttonLabel, { color: t.colors.onSelected, fontFamily: t.fonts.bodySemiBold }]}>
+              {liked.length > 0 ? 'Finish  →' : 'Skip  →'}
+            </Text>
+          )}
         </Pressable>
       </View>
     </View>

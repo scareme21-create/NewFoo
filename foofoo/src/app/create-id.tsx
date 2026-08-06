@@ -68,7 +68,10 @@ export default function CreateId() {
     <KeyboardAvoidingView
       style={[styles.container, { backgroundColor: t.colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Pressable style={styles.flex} onPress={() => Keyboard.dismiss()} accessible={false}>
+      {/* On web, clicks on the TextInput inside bubble up to this onPress and immediately
+          blur it back out (Keyboard.dismiss() blurs the focused field) -- only wire the
+          dismiss-on-tap-outside behavior up on native, where it doesn't have that problem. */}
+      <Pressable style={styles.flex} onPress={Platform.OS === 'web' ? undefined : () => Keyboard.dismiss()} accessible={false}>
       <Animated.View entering={FadeIn.duration(500)} style={styles.content}>
         <Text style={[styles.title, { color: t.colors.heading, fontFamily: t.fonts.headlineBold }]}>
           What should we{'\n'}call you?
